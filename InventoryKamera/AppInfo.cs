@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 
 namespace InventoryKamera
 {
@@ -19,5 +20,16 @@ namespace InventoryKamera
         /// <summary>e.g. "2.0.0-alpha" for a preview, "2.0.0" once <see cref="PreReleaseTag"/> is "".</summary>
         public static string Version =>
             Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + PreReleaseTag;
+
+        /// <summary>
+        /// Reads the numeric version from a GitHub release tag, ignoring the "v" prefix and any
+        /// prerelease/build suffix: "v2.0.0-alpha.2" gives 2.0.0.
+        /// </summary>
+        /// <returns>False if the tag doesn't start with a version number.</returns>
+        public static bool TryParseReleaseTag(string tag, out System.Version version)
+        {
+            var match = Regex.Match(tag ?? "", @"^v?(\d+(?:\.\d+){1,3})(?![\d.])", RegexOptions.IgnoreCase);
+            return System.Version.TryParse(match.Groups[1].Value, out version);
+        }
     }
 }

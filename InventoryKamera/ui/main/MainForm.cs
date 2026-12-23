@@ -801,7 +801,11 @@ namespace InventoryKamera
                 var latest = releases.First();
 
 
-                Version latestVersion = new Version(Regex.Replace(latest.TagName, "[a-zA-Z]", string.Empty));
+                if (!AppInfo.TryParseReleaseTag(latest.TagName, out Version latestVersion))
+                {
+                    Logger.Warn("Could not read a version from release tag \"{0}\"; skipping update check.", latest.TagName);
+                    return;
+                }
                 Version currentVersion = Assembly.GetExecutingAssembly().GetName().Version;
                 if (currentVersion.CompareTo(latestVersion) < 0)
                 {
@@ -816,6 +820,8 @@ namespace InventoryKamera
                 }
             }
             catch (RateLimitExceededException) { Logger.Warn("Rate limit exceeded checking for Kamera Update!!!! This warning should be resolved in an hour."); }
+            // async void: anything uncaught here surfaces as a crash dialog at launch.
+            catch (Exception ex) { Logger.Warn(ex, "Could not check for Kamera updates"); }
 
         }
 
