@@ -151,10 +151,13 @@ namespace InventoryKamera
             // Assign Wanderer's custom name
             GenshinProcesor.UpdateCharacterName("wanderer", scanSettings.WandererName);
 
-			// GenshinProcesor.ReloadData() (above) ensures manequin1/manequin2 exist in characters.json
-			// via the JSON object model, so these are now guaranteed to succeed.
-			GenshinProcesor.UpdateCharacterName("manequin1", scanSettings.Manequin1Name);
-			GenshinProcesor.UpdateCharacterName("manequin2", scanSettings.Manequin2Name);
+			// Manequin entries come only from the shipped characters.json (the game data has none), so
+			// a list rebuilt from scratch lacks them. Scan anyway; manequins just go unrecognized.
+			foreach (var (key, name) in new[] { ("manequin1", scanSettings.Manequin1Name), ("manequin2", scanSettings.Manequin2Name) })
+			{
+				if (GenshinProcesor.Characters.ContainsKey(key)) GenshinProcesor.UpdateCharacterName(key, name);
+				else Logger.Warn("characters.json has no {0} entry; that manequin won't be recognized.", key);
+			}
 
 			bool scanInventory = scanSettings.ScanWeapons || scanSettings.ScanArtifacts
 				|| scanSettings.ScanCharDevItems || scanSettings.ScanMaterials;

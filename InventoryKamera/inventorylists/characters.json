@@ -1,0 +1,1946 @@
+{
+  "aino": {
+    "GOOD": "Aino",
+    "ConstellationName": [
+      "Cistellula Mira"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "albedo": {
+    "GOOD": "Albedo",
+    "ConstellationName": [
+      "Princeps Cretaceus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "alhaitham": {
+    "GOOD": "Alhaitham",
+    "ConstellationName": [
+      "Vultur Volans"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "aloy": {
+    "GOOD": "Aloy",
+    "ConstellationName": [
+      "Nora Fortis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "alyosha": {
+    "GOOD": "Alyosha",
+    "ConstellationName": [
+      "Canis Borzoides"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "amber": {
+    "GOOD": "Amber",
+    "ConstellationName": [
+      "Lepus"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "anastasya": {
+    "GOOD": "Anastasya",
+    "ConstellationName": [
+      "Autocratrix Anastasis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "aratakiitto": {
+    "GOOD": "AratakiItto",
+    "ConstellationName": [
+      "Taurus Iracundus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "arlecchino": {
+    "GOOD": "Arlecchino",
+    "ConstellationName": [
+      "Ignis Purgatorius"
+    ],
+    "ConstellationOrder": [
+      "auto",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "baizhu": {
+    "GOOD": "Baizhu",
+    "ConstellationName": [
+      "Lagenaria"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "barbara": {
+    "GOOD": "Barbara",
+    "ConstellationName": [
+      "Crater"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "beidou": {
+    "GOOD": "Beidou",
+    "ConstellationName": [
+      "Victor Mare"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "bennett": {
+    "GOOD": "Bennett",
+    "ConstellationName": [
+      "Rota Calamitas"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "candace": {
+    "GOOD": "Candace",
+    "ConstellationName": [
+      "Sagitta Scutum"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "charlotte": {
+    "GOOD": "Charlotte",
+    "ConstellationName": [
+      "Hualina Veritas"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "chasca": {
+    "GOOD": "Chasca",
+    "ConstellationName": [
+      "Vultur Gryphus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "chevreuse": {
+    "GOOD": "Chevreuse",
+    "ConstellationName": [
+      "Sclopetum Ensiferum"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "chiori": {
+    "GOOD": "Chiori",
+    "ConstellationName": [
+      "Cisoria"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "chongyun": {
+    "GOOD": "Chongyun",
+    "ConstellationName": [
+      "Nubis Caesor"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "citlali": {
+    "GOOD": "Citlali",
+    "ConstellationName": [
+      "Patina Anavatlaca"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "clorinde": {
+    "GOOD": "Clorinde",
+    "ConstellationName": [
+      "Rapperia"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "collei": {
+    "GOOD": "Collei",
+    "ConstellationName": [
+      "Leptailurus Cervarius"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "columbina": {
+    "GOOD": "Columbina",
+    "ConstellationName": [
+      "???"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "cyno": {
+    "GOOD": "Cyno",
+    "ConstellationName": [
+      "Lupus Aureus"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "dahlia": {
+    "GOOD": "Dahlia",
+    "ConstellationName": [
+      "Cantus Choralis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "danica": {
+    "GOOD": "Danica",
+    "ConstellationName": [
+      "Orcinus Orca"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "dehya": {
+    "GOOD": "Dehya",
+    "ConstellationName": [
+      "Mantichora"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "diluc": {
+    "GOOD": "Diluc",
+    "ConstellationName": [
+      "Noctua"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "diona": {
+    "GOOD": "Diona",
+    "ConstellationName": [
+      "Feles"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "dori": {
+    "GOOD": "Dori",
+    "ConstellationName": [
+      "Magicae Lucerna"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "durin": {
+    "GOOD": "Durin",
+    "ConstellationName": [
+      "Draco Rubedo"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "emilie": {
+    "GOOD": "Emilie",
+    "ConstellationName": [
+      "Pomum de Ambra"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "escoffier": {
+    "GOOD": "Escoffier",
+    "ConstellationName": [
+      "Dulciaria Structura"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "eula": {
+    "GOOD": "Eula",
+    "ConstellationName": [
+      "Aphros Delos"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "faruzan": {
+    "GOOD": "Faruzan",
+    "ConstellationName": [
+      "Flosculi Implexi"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "fischl": {
+    "GOOD": "Fischl",
+    "ConstellationName": [
+      "Corvus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "flins": {
+    "GOOD": "Flins",
+    "ConstellationName": [
+      "Laterna Vigilis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "freminet": {
+    "GOOD": "Freminet",
+    "ConstellationName": [
+      "Automaton"
+    ],
+    "ConstellationOrder": [
+      "auto",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "furina": {
+    "GOOD": "Furina",
+    "ConstellationName": [
+      "Animula Choragi"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "gaming": {
+    "GOOD": "Gaming",
+    "ConstellationName": [
+      "Leo Expergiscens"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "ganyu": {
+    "GOOD": "Ganyu",
+    "ConstellationName": [
+      "Sinae Unicornis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "gorou": {
+    "GOOD": "Gorou",
+    "ConstellationName": [
+      "Canis Bellatoris"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "hutao": {
+    "GOOD": "HuTao",
+    "ConstellationName": [
+      "Papilio Charontis"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "iansan": {
+    "GOOD": "Iansan",
+    "ConstellationName": [
+      "Carnotaurus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "ifa": {
+    "GOOD": "Ifa",
+    "ConstellationName": [
+      "Catena Opele"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "illuga": {
+    "GOOD": "Illuga",
+    "ConstellationName": [
+      "Oriolus"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "ineffa": {
+    "GOOD": "Ineffa",
+    "ConstellationName": [
+      "Vanilla Planifolia"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "jahoda": {
+    "GOOD": "Jahoda",
+    "ConstellationName": [
+      "Fragum"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "jean": {
+    "GOOD": "Jean",
+    "ConstellationName": [
+      "Leo Minor"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "kachina": {
+    "GOOD": "Kachina",
+    "ConstellationName": [
+      "Ochotona Princeps"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "kaedeharakazuha": {
+    "GOOD": "KaedeharaKazuha",
+    "ConstellationName": [
+      "Acer Palmatum"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "kaeya": {
+    "GOOD": "Kaeya",
+    "ConstellationName": [
+      "Pavo Ocellus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "kamisatoayaka": {
+    "GOOD": "KamisatoAyaka",
+    "ConstellationName": [
+      "Grus Nivis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "kamisatoayato": {
+    "GOOD": "KamisatoAyato",
+    "ConstellationName": [
+      "Cypressus Custos"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "kaveh": {
+    "GOOD": "Kaveh",
+    "ConstellationName": [
+      "Paradisaea"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "keqing": {
+    "GOOD": "Keqing",
+    "ConstellationName": [
+      "Trulla Cementarii"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "kinich": {
+    "GOOD": "Kinich",
+    "ConstellationName": [
+      "Chimaera Alebriius"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "kirara": {
+    "GOOD": "Kirara",
+    "ConstellationName": [
+      "Arcella"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "klee": {
+    "GOOD": "Klee",
+    "ConstellationName": [
+      "Trifolium"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "kujousara": {
+    "GOOD": "KujouSara",
+    "ConstellationName": [
+      "Flabellum"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "kukishinobu": {
+    "GOOD": "KukiShinobu",
+    "ConstellationName": [
+      "Tribulatio Demptio"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "lanyan": {
+    "GOOD": "LanYan",
+    "ConstellationName": [
+      "Hirundo Lazuli"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "lauma": {
+    "GOOD": "Lauma",
+    "ConstellationName": [
+      "Cerva Nivea"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "layla": {
+    "GOOD": "Layla",
+    "ConstellationName": [
+      "Luscinia"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "linnea": {
+    "GOOD": "Linnea",
+    "ConstellationName": [
+      "Alcyon"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "lisa": {
+    "GOOD": "Lisa",
+    "ConstellationName": [
+      "Tempus Fugit"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "lohen": {
+    "GOOD": "Lohen",
+    "ConstellationName": [
+      "Lepus Miles"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "lynette": {
+    "GOOD": "Lynette",
+    "ConstellationName": [
+      "Felis Alba"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "lyney": {
+    "GOOD": "Lyney",
+    "ConstellationName": [
+      "Felis Fuscus"
+    ],
+    "ConstellationOrder": [
+      "auto",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "manequin1": {
+    "GOOD": "Manequin1",
+    "ConstellationName": [
+      "Support entry to omit manequins during scanning; GOOD does not support manequins."
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro",
+      "pyro",
+      "dendro",
+      "geo",
+      "hydro",
+      "anemo",
+      "cryo"
+    ],
+    "WeaponType": 0
+  },
+  "manequin2": {
+    "GOOD": "Manequin2",
+    "ConstellationName": [
+      "Support entry to omit manequins during scanning; GOOD does not support manequins."
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro",
+      "pyro",
+      "dendro",
+      "geo",
+      "hydro",
+      "anemo",
+      "cryo"
+    ],
+    "WeaponType": 0
+  },
+  "mavuika": {
+    "GOOD": "Mavuika",
+    "ConstellationName": [
+      "Sol Invictus"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "mika": {
+    "GOOD": "Mika",
+    "ConstellationName": [
+      "Palumbus"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "mitya": {
+    "GOOD": "Mitya",
+    "ConstellationName": [
+      "Nodus Gordianus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "auto"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "mona": {
+    "GOOD": "Mona",
+    "ConstellationName": [
+      "Astrolabos"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "mualani": {
+    "GOOD": "Mualani",
+    "ConstellationName": [
+      "Phoca Neomonachus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "nahida": {
+    "GOOD": "Nahida",
+    "ConstellationName": [
+      "Sapientia Oromasdis"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "navia": {
+    "GOOD": "Navia",
+    "ConstellationName": [
+      "Rosa Multiflora"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "nefer": {
+    "GOOD": "Nefer",
+    "ConstellationName": [
+      "Ludus Latrunculorum"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "neuvillette": {
+    "GOOD": "Neuvillette",
+    "ConstellationName": [
+      "???"
+    ],
+    "ConstellationOrder": [
+      "auto",
+      "burst"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "nicole": {
+    "GOOD": "Nicole",
+    "ConstellationName": [
+      "Reliquiarium"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "nilou": {
+    "GOOD": "Nilou",
+    "ConstellationName": [
+      "Lotos Somno"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "ningguang": {
+    "GOOD": "Ningguang",
+    "ConstellationName": [
+      "Opus Aequilibrium"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "noelle": {
+    "GOOD": "Noelle",
+    "ConstellationName": [
+      "Parma Cordis"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "odette": {
+    "GOOD": "Odette",
+    "ConstellationName": [
+      "Cygnus Olor"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "ororon": {
+    "GOOD": "Ororon",
+    "ConstellationName": [
+      "Vampyrum Spectrum"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "prune": {
+    "GOOD": "Prune",
+    "ConstellationName": [
+      "Turris Venefica"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "qiqi": {
+    "GOOD": "Qiqi",
+    "ConstellationName": [
+      "Pristina Nola"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "raidenshogun": {
+    "GOOD": "RaidenShogun",
+    "ConstellationName": [
+      "Imperatrix Umbrosa"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "razor": {
+    "GOOD": "Razor",
+    "ConstellationName": [
+      "Lupus Minor"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "rosaria": {
+    "GOOD": "Rosaria",
+    "ConstellationName": [
+      "Spinea Corona"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "sandrone": {
+    "GOOD": "Sandrone",
+    "ConstellationName": [
+      "Narcissorolegium"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "sangonomiyakokomi": {
+    "GOOD": "SangonomiyaKokomi",
+    "ConstellationName": [
+      "Dracaena Somnolenta"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "sayu": {
+    "GOOD": "Sayu",
+    "ConstellationName": [
+      "Nyctereutes Minor"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "sethos": {
+    "GOOD": "Sethos",
+    "ConstellationName": [
+      "Basileos Delta"
+    ],
+    "ConstellationOrder": [
+      "auto",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 4
+  },
+  "shenhe": {
+    "GOOD": "Shenhe",
+    "ConstellationName": [
+      "Crista Doloris"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "shikanoinheizou": {
+    "GOOD": "ShikanoinHeizou",
+    "ConstellationName": [
+      "Cervus Minor"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "sigewinne": {
+    "GOOD": "Sigewinne",
+    "ConstellationName": [
+      "Nereides"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "skirk": {
+    "GOOD": "Skirk",
+    "ConstellationName": [
+      "Crystallina"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "sucrose": {
+    "GOOD": "Sucrose",
+    "ConstellationName": [
+      "Ampulla"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "tartaglia": {
+    "GOOD": "Tartaglia",
+    "ConstellationName": [
+      "Monoceros Caeli"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "thoma": {
+    "GOOD": "Thoma",
+    "ConstellationName": [
+      "Rubeum Scutum"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "tighnari": {
+    "GOOD": "Tighnari",
+    "ConstellationName": [
+      "Vulpes Zerda"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "traveler": {
+    "GOOD": "Traveler",
+    "Element": [
+      "electro",
+      "pyro",
+      "dendro",
+      "geo",
+      "hydro",
+      "anemo",
+      "cryo"
+    ],
+    "ConstellationOrder": {
+      "electro": [
+        "burst",
+        "skill"
+      ],
+      "dendro": [
+        "skill",
+        "burst"
+      ],
+      "geo": [
+        "burst",
+        "skill"
+      ],
+      "hydro": [
+        "skill",
+        "burst"
+      ],
+      "anemo": [
+        "burst",
+        "skill"
+      ],
+      "pyro": [
+        "skill",
+        "burst"
+      ],
+      "cryo": [
+        "burst",
+        "skill"
+      ]
+    },
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "valeriy": {
+    "GOOD": "Valeriy",
+    "ConstellationName": [
+      "Ursus Magnus"
+    ],
+    "ConstellationOrder": [
+      "auto",
+      "skill"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "varesa": {
+    "GOOD": "Varesa",
+    "ConstellationName": [
+      "Mascara Luctatori"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "auto"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "varka": {
+    "GOOD": "Varka",
+    "ConstellationName": [
+      "Lupus Majoris"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 1,
+    "Rarity": 5
+  },
+  "venti": {
+    "GOOD": "Venti",
+    "ConstellationName": [
+      "Carmen Dei"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "vesna": {
+    "GOOD": "Vesna",
+    "ConstellationName": [
+      "Amentum Vernum"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "vodyanitsa": {
+    "GOOD": "Vodyanitsa",
+    "ConstellationName": [
+      "Piscicula Aurea"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "wanderer": {
+    "GOOD": "Wanderer",
+    "ConstellationName": [
+      "Peregrinus"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "wriothesley": {
+    "GOOD": "Wriothesley",
+    "ConstellationName": [
+      "Cerberus"
+    ],
+    "ConstellationOrder": [
+      "auto",
+      "burst"
+    ],
+    "Element": [
+      "cryo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "xiangling": {
+    "GOOD": "Xiangling",
+    "ConstellationName": [
+      "Trulla"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "xianyun": {
+    "GOOD": "Xianyun",
+    "ConstellationName": [
+      "Grus Serena"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "xiao": {
+    "GOOD": "Xiao",
+    "ConstellationName": [
+      "Alatus Nemeseos"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "xilonen": {
+    "GOOD": "Xilonen",
+    "ConstellationName": [
+      "Panthera Ocelota"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  },
+  "xingqiu": {
+    "GOOD": "Xingqiu",
+    "ConstellationName": [
+      "Fabulae Textile"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 0,
+    "Rarity": 4
+  },
+  "xinyan": {
+    "GOOD": "Xinyan",
+    "ConstellationName": [
+      "Fila Ignium"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 1,
+    "Rarity": 4
+  },
+  "yaemiko": {
+    "GOOD": "YaeMiko",
+    "ConstellationName": [
+      "Divina Vulpes"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "electro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "yanfei": {
+    "GOOD": "Yanfei",
+    "ConstellationName": [
+      "Bestia Iustitia"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 4,
+    "Rarity": 4
+  },
+  "yaoyao": {
+    "GOOD": "Yaoyao",
+    "ConstellationName": [
+      "Osmanthus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "dendro"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "yelan": {
+    "GOOD": "Yelan",
+    "ConstellationName": [
+      "Umbrabilis Orchis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "hydro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "yoimiya": {
+    "GOOD": "Yoimiya",
+    "ConstellationName": [
+      "Carassius Auratus"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "pyro"
+    ],
+    "WeaponType": 3,
+    "Rarity": 5
+  },
+  "yumemizukimizuki": {
+    "GOOD": "YumemizukiMizuki",
+    "ConstellationName": [
+      "Tapirus Somniator"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "anemo"
+    ],
+    "WeaponType": 4,
+    "Rarity": 5
+  },
+  "yunjin": {
+    "GOOD": "YunJin",
+    "ConstellationName": [
+      "Opera Grandis"
+    ],
+    "ConstellationOrder": [
+      "burst",
+      "skill"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 4
+  },
+  "zhongli": {
+    "GOOD": "Zhongli",
+    "ConstellationName": [
+      "???"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 2,
+    "Rarity": 5
+  },
+  "zibai": {
+    "GOOD": "Zibai",
+    "ConstellationName": [
+      "Equa Alba"
+    ],
+    "ConstellationOrder": [
+      "skill",
+      "burst"
+    ],
+    "Element": [
+      "geo"
+    ],
+    "WeaponType": 0,
+    "Rarity": 5
+  }
+}

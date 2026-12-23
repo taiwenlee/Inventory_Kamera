@@ -195,6 +195,8 @@ extra dep"). **On reflection, both premises don't hold once §2.1–2.4 aren't d
 more sense. Revisit then; not blocking Phase 1's exit criteria.
 
 ### 1.5 Kill the manequin JSON-string hack ✅ done
+- **Superseded 2026-12-23:** manequin entries now live only in the shipped
+  `InventoryKamera/inventorylists/characters.json`; updates preserve them and the code below is gone.
 Replaced the `InventoryKamera.cs` string-surgery-on-`characters.json` + recursive `GatherData()`
 retry with `GenshinProcesor.EnsureManequinEntriesExist()`, called from `ReloadData()`: missing
 `manequin1`/`manequin2` entries are added through the JSON object model (`JObject`/`JArray`) and
@@ -732,18 +734,16 @@ access to the running app in this environment — the user pasted screenshots ea
   - `release.yml` doesn't mark `-alpha`/`-preview` tags as prereleases; set `prerelease` from the tag.
   - Consider offering the ViGEmBus driver install (see §6c).
 - **Game data lists (per user, 2026-12-23):** setup downloads `inventorylists/`, and every app update
-  refreshes it, so the first launch is ready to scan. Today neither happens: a missing folder is
-  built on first launch, blocking startup. Planned:
+  refreshes it, so the first launch is ready to scan. Builds now include the repo's copy of the lists
+  (2026-12-23), so setup installs those; an upgrade replaces the user's lists, even newer ones. Still planned, to get
+  data newer than the release:
   - Add a windowless command-line mode to the app (e.g. `--update-lists`) that calls
     `DatabaseManager.UpdateGameData` and exits with a success/failure code. The installer runs it
     after copying files, with the install folder as working directory and a "Downloading game data"
     message.
-  - Fresh install builds the lists; upgrade runs a normal (not forced) update, which keeps existing
-    corrections such as the Traveler's `ConstellationOrder`.
+  - Both fresh installs and upgrades run a normal (not forced) update on top of the shipped lists.
   - A failed download (offline, GitLab down) must not fail setup; the app retries at launch.
   - The app requires admin, so this step triggers a UAC prompt unless the mode avoids needing it.
-  - Fresh lists still lack Cryo and the hand-corrected Traveler `ConstellationOrder` until
-    `DatabaseManager` generates them correctly.
 - **Updater (today: notify only):** the launch check offers to open the GitHub release page. Planned:
   - Download the new installer from within the app, verify it, run it (which also refreshes the game
     data lists), and relaunch.
@@ -1177,9 +1177,8 @@ done, and Phase 3 is in progress. The order below is a suggestion, not a decisio
      (`9cbeb2d`).
    - Mark it as a prerelease; `release.yml` doesn't do this yet (§3.6).
    - Bump `AppInfo.PreReleaseTag` to match the tag.
-   - Known issue, left out of alpha.2 by user decision (2026-12-23): `DatabaseManager`'s Traveler
-     element list and the manequin entries omit Cryo, so Cryo Travelers and manequins fail name
-     matching. Corrected only in the user's local `characters.json`; a forced update undoes that.
+   - Ships with `InventoryKamera/inventorylists/` (game data 7.3.0, including Cryo for the Traveler
+     and manequins), copied into every build. Refresh that folder before each release.
 2. **Fix Materials/Dev-Items quantities after scrolling** — see §6c's PLANNED entry. Wrong counts can
    reach exports without a warning.
 3. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.

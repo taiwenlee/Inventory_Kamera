@@ -366,19 +366,29 @@ namespace InventoryKamera
             // wipes `data`/`newData` to empty in-memory, but the file on disk still has the last
             // good, manually-corrected version), then re-apply it after the build below regardless of
             // what that logic computes -- see the re-apply site further down.
+            // Element is preserved for the same reason: the build below only knows a fixed set, while
+            // the list shipped with the app (inventorylists/) can already include newer ones.
             JToken preservedTravelerConstellationOrder = null;
+            JToken preservedTravelerElements = null;
+            // Manequins aren't in the downloaded data at all; they exist only in the shipped list.
+            var preservedManequins = new Dictionary<string, JObject>();
             try
             {
                 var onDisk = JToken.Parse(LoadJsonFromFile(CharactersJson)).ToObject<Dictionary<string, JObject>>();
-                if (onDisk != null && onDisk.TryGetValue("traveler", out var existingTraveler)
-                    && existingTraveler.ContainsKey("ConstellationOrder"))
+                if (onDisk != null && onDisk.TryGetValue("traveler", out var existingTraveler))
                 {
                     preservedTravelerConstellationOrder = existingTraveler["ConstellationOrder"];
+                    preservedTravelerElements = existingTraveler["Element"];
+                }
+
+                foreach (var key in new[] { "manequin1", "manequin2" })
+                {
+                    if (onDisk != null && onDisk.TryGetValue(key, out var manequin)) preservedManequins[key] = manequin;
                 }
             }
             catch (Exception ex)
             {
-                Logger.Warn("Could not read Traveler's existing ConstellationOrder before updating characters.json: {0}", ex.Message);
+                Logger.Warn("Could not read existing Traveler/manequin data before updating characters.json: {0}", ex.Message);
             }
 
             try
@@ -623,12 +633,15 @@ namespace InventoryKamera
                     return "";
                 }
 
-                // Re-apply the preserved, manually-maintained ConstellationOrder over whatever the
-                // automated build above computed for Traveler -- see this method's top for why.
-                if (preservedTravelerConstellationOrder != null && newData.TryGetValue("traveler", out var travelerEntry))
+                // Re-apply the preserved, manually-maintained values over whatever the automated build
+                // above computed for Traveler -- see this method's top for why.
+                if (newData.TryGetValue("traveler", out var travelerEntry))
                 {
-                    travelerEntry["ConstellationOrder"] = preservedTravelerConstellationOrder;
+                    if (preservedTravelerConstellationOrder != null) travelerEntry["ConstellationOrder"] = preservedTravelerConstellationOrder;
+                    if (preservedTravelerElements != null) travelerEntry["Element"] = preservedTravelerElements;
                 }
+
+                foreach (var manequin in preservedManequins) newData[manequin.Key] = manequin.Value;
             }
             catch (Exception ex)
             {
