@@ -29,10 +29,22 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.x'
+          # 8.0 supplies the runtime the tests run on (they target net8.0).
+          dotnet-version: |
+            8.0.x
+            9.0.x
 
       - name: Test
-        run: dotnet test tests/InventoryKamera.Tests/InventoryKamera.Tests.csproj -c Release
+        shell: pwsh
+        run: |
+          dotnet test tests/InventoryKamera.Tests/InventoryKamera.Tests.csproj -c Release | Tee-Object -FilePath test.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            # Repeat the end of the output as an annotation, so the cause shows on the run page.
+            $tail = (Get-Content test.log -Tail 30) -join "`n"
+            Write-Output "::error title=Tests failed::$($tail.Replace('%', '%25').Replace("`n", '%0A'))"
+          }
+          exit $code
 
       - name: Publish (single-file, self-contained)
         run: >
