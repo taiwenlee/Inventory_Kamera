@@ -163,9 +163,27 @@ namespace InventoryKamera
             {
                 ProgramStatus_Label.Text = scanViewModel.ProgramStatus;
                 ProgramStatus_Label.ForeColor = scanViewModel.ProgramStatusOk ? Color.Green : Color.Red;
-                ProgramStatus_Label.Font = new Font(ProgramStatus_Label.Font.FontFamily, 15);
+                FitProgramStatusLabel();
             };
             ProgramStatus_Label.Invoke(render);
+        }
+
+        // Keeps the status inside its own column (as wide as the Scan button, down to the ETA line)
+        // by shrinking the font when needed. Auto-sizing let longer statuses run under the export
+        // button and cover the "Materials:" label.
+        private void FitProgramStatusLabel()
+        {
+            ProgramStatus_Label.AutoSize = false;
+            ProgramStatus_Label.Size = new Size(
+                StartScan_Button.Width,
+                EstimatedTimeRemaining_Label.Top - ProgramStatus_Label.Top);
+
+            const float maxFontSize = 15, minFontSize = 8;
+            for (float size = maxFontSize; size >= minFontSize; size--)
+            {
+                ProgramStatus_Label.Font = new Font(ProgramStatus_Label.Font.FontFamily, size);
+                if (ProgramStatus_Label.PreferredWidth <= ProgramStatus_Label.Width) break;
+            }
         }
 
         private void OnErrorAdded(string error)
