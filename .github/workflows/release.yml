@@ -64,6 +64,27 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup -y
 
+      - name: Download installer requirements
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force installer\redist | Out-Null
+
+          # Final ViGEmBus release (project archived), so its hash is fixed.
+          $vigem = 'installer\redist\ViGEmBus_1.22.0_x64_x86_arm64.exe'
+          Invoke-WebRequest 'https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe' -OutFile $vigem
+          if ((Get-FileHash $vigem -Algorithm SHA256).Hash -ne '89220A7865076B342892F98865F3499FB7C4CFD673159E89D352C360FD014C6A') {
+            throw 'ViGEmBus setup does not match its expected hash.'
+          }
+
+          # Microsoft updates this file in place, so check its signature instead of a hash.
+          $vc = 'installer\redist\vc_redist.x64.exe'
+          Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vc
+          $sig = Get-AuthenticodeSignature $vc
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            throw "Visual C++ runtime setup is not validly signed by Microsoft ($($sig.Status))."
+          }
+
       - name: Build installer
         shell: pwsh
         run: |

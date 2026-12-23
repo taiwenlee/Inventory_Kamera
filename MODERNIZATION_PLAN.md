@@ -738,7 +738,9 @@ access to the running app in this environment — the user pasted screenshots ea
     scanning in the packaged build (`1a1ab1a`).
   - When a copy is already installed, setup offers update/repair or uninstall (added 2026-12-23).
     LIVE-VERIFY NEEDED: update, repair, uninstall and cancel.
-  - Consider offering the ViGEmBus driver install (see §6c).
+  - Setup bundles the ViGEmBus driver and Visual C++ runtime and offers whichever is missing (added
+    2026-12-23). LIVE-VERIFY NEEDED on a PC without them. Uninstalling the app leaves both in place,
+    since other programs may use them. The portable zip still needs them installed by hand.
 - **Game data lists (per user, 2026-12-23):** setup downloads `inventorylists/`, and every app update
   refreshes it, so the first launch is ready to scan. Builds now include the repo's copy of the lists
   (2026-12-23), so setup installs those; an upgrade replaces the user's lists, even newer ones. Still planned, to get
@@ -870,7 +872,8 @@ spike's `VigemBusNotFoundException` fires. **Decision: go with (1), manual/docum
 for now** — this feature is explicitly experimental/opt-in, and there's a real chance Genshin ships
 full keyboard-only UI navigation in a future update, which would remove the need for a driver
 dependency entirely. Revisit distribution UX (option 2) only if/when this graduates from experimental
-to a default-on feature.
+to a default-on feature. **Revisited 2026-12-23:** it's now default-on, so the installer bundles the
+driver (user decision, §3.6).
 
 **Real implementation started (2026-07-05):** `InventoryKamera/game/GameController.cs` — a real (not
 throwaway) service holding the virtual Xbox 360 controller connected for its lifetime, unlike

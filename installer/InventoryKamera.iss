@@ -2,6 +2,7 @@
 ;
 ; Version is injected by the build (release.yml) via the command line, e.g.
 ;   ISCC /DAppVersion=1.4.5 installer\InventoryKamera.iss
+; It needs the two setup files listed under [Files] in installer\redist; release.yml downloads them.
 ; Falling back to 0.0.0 for a bare local compile so the script still builds.
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -50,11 +51,17 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; Offered only when missing (see [Code]). Each one shows its own Windows permission prompt.
+Name: "vigembus"; Description: "ViGEmBus virtual controller driver (needed to scan)"; GroupDescription: "Missing requirements:"; Check: NeedsViGEmBus
+Name: "vcredist"; Description: "Microsoft Visual C++ runtime (needed to read text)"; GroupDescription: "Missing requirements:"; Check: NeedsVCRedist
 
 [Files]
 ; Grabs the whole publish output: the single-file InventoryKamera.exe plus the loose
 ; tessdata\*.traineddata (single-file can't embed those since they're None/CopyToOutput content).
 Source: "..\publish\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "ViGEmBus-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "redist\ViGEmBus_1.22.0_x64_x86_arm64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: vigembus
+Source: "redist\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: vcredist
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
@@ -62,6 +69,9 @@ Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
+; runas: both install system-wide, so they need admin even though this setup doesn't.
+Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /passive /norestart"; Verb: runas; StatusMsg: "Installing the Visual C++ runtime..."; Flags: shellexec waituntilterminated; Tasks: vcredist
+Filename: "{tmp}\ViGEmBus_1.22.0_x64_x86_arm64.exe"; Parameters: "/qn /norestart"; Verb: runas; StatusMsg: "Installing the ViGEmBus driver..."; Flags: shellexec waituntilterminated; Tasks: vigembus
 ; shellexec: the app requires admin, and only a shell launch can show the UAC prompt (else error 740).
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec
 
@@ -69,6 +79,22 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; F
 const
   // Setup's own registry entry for this app: the AppId above plus "_is1".
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{425C7575-32DA-4BD0-9BBC-A653F5124774}_is1';
+
+function NeedsViGEmBus: Boolean;
+begin
+  Result := not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\ViGEmBus');
+end;
+
+// Tesseract's DLLs need the 2019 (14.20) or newer x64 runtime.
+function NeedsVCRedist: Boolean;
+var
+  Installed, Minor: Cardinal;
+begin
+  Result := not (RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed)
+    and (Installed = 1)
+    and RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Minor', Minor)
+    and (Minor >= 20));
+end;
 
 // If a copy is already installed, offer to update/repair or uninstall it before the wizard opens.
 function InitializeSetup(): Boolean;

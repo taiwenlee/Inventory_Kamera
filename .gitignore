@@ -184,6 +184,8 @@ publish/
 
 # Inno Setup compiled installers
 installer/Output/
+# Requirements that release.yml downloads into the installer
+installer/redist/
 
 # Publish Web Output
 *.[Pp]ublish.xml
