@@ -29,6 +29,8 @@ AppUpdatesURL={#AppURL}/releases
 ; run privilege are independent.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\{#AppName}
+; Ask for a folder on new installs only: choosing another one while updating would leave the old copy behind.
+DisableDirPage=auto
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 
@@ -62,3 +64,48 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 [Run]
 ; shellexec: the app requires admin, and only a shell launch can show the UAC prompt (else error 740).
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec
+
+[Code]
+const
+  // Setup's own registry entry for this app: the AppId above plus "_is1".
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{425C7575-32DA-4BD0-9BBC-A653F5124774}_is1';
+
+// If a copy is already installed, offer to update/repair or uninstall it before the wizard opens.
+function InitializeSetup(): Boolean;
+var
+  Uninstaller, InstalledVersion, UpdateLabel: String;
+  ResultCode: Integer;
+begin
+  Result := True;
+  if WizardSilent then Exit;
+
+  if not RegQueryStringValue(HKCU, UninstallKey, 'UninstallString', Uninstaller) then Exit;
+  Uninstaller := RemoveQuotes(Uninstaller);
+  // The folder was deleted by hand: treat it as a new install.
+  if not FileExists(Uninstaller) then Exit;
+
+  if not RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', InstalledVersion) then
+    InstalledVersion := 'unknown';
+
+  if InstalledVersion = '{#AppVersion}' then
+    UpdateLabel := '&Repair'#13#10'Reinstall this version in the same folder. Your settings are kept.'
+  else
+    UpdateLabel := '&Install version {#AppVersion}'#13#10'Replace the installed version in the same folder. Your settings are kept.';
+
+  case TaskDialogMsgBox('{#AppName} is already installed',
+                        'Installed version: ' + InstalledVersion + #13#10'Close {#AppName} before you continue.',
+                        mbInformation, MB_YESNOCANCEL,
+                        [UpdateLabel, '&Uninstall'#13#10'Remove {#AppName} from this PC.'], 0) of
+    IDYES:
+      Result := True;
+    IDNO:
+      begin
+        Result := False;
+        // The uninstaller asks for confirmation itself.
+        if not Exec(Uninstaller, '', '', SW_SHOWNORMAL, ewNoWait, ResultCode) then
+          MsgBox('Could not start the uninstaller: ' + SysErrorMessage(ResultCode), mbError, MB_OK);
+      end;
+  else
+    Result := False;
+  end;
+end;
