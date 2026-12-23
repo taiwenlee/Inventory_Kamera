@@ -16,6 +16,7 @@ namespace InventoryKamera
 		private static NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
 		internal static InputSimulator sim = new InputSimulator();
+		private static IntPtr gameWindow;
 		private static RECT WindowSize;
 		private static RECT WindowPosition;
 		private static Size AspectRatio;
@@ -54,6 +55,8 @@ namespace InventoryKamera
 				Logger.Debug("Checking for {0}.exe", processName);
 				if (InitializeProcess(processName, out IntPtr handle))
 				{
+					gameWindow = handle;
+
 					// Get area and position. WindowPosition must be zeroed immediately before this
 					// ClientToScreen call: it treats WindowPosition's current value as the client-space
 					// point to convert, so if Initialize() runs twice without an intervening Reset()
@@ -98,6 +101,7 @@ namespace InventoryKamera
 
 		public static void Reset()
 		{
+			gameWindow = IntPtr.Zero;
 			WindowSize = new RECT();
 			WindowPosition = new RECT();
 			AspectRatio = new Size();
@@ -277,6 +281,9 @@ namespace InventoryKamera
 		private static extern int SetForegroundWindow(IntPtr hwnd);
 
 		[DllImport("user32.dll")]
+		private static extern IntPtr GetForegroundWindow();
+
+		[DllImport("user32.dll")]
 		private static extern bool GetWindowPlacement(IntPtr hWnd, ref WindowPlacement lpwndpl);
 		
 		[DllImport("user32.dll")]
@@ -312,21 +319,48 @@ namespace InventoryKamera
 				{
 					handle = genshin.MainWindowHandle;
 					
-					var windowPlacement = new WindowPlacement{length = Marshal.SizeOf(typeof(WindowPlacement))};
-					GetWindowPlacement(handle, ref windowPlacement);
-
-					// Check if minimized
-					if (windowPlacement.showCmd == ShowWindowEnum.ShowMinimized)
-					{
-						windowPlacement.showCmd = ShowWindowEnum.ShowNormal;
-						SetWindowPlacement(handle, ref windowPlacement);
-					}
-
-					// Bring game to front
-					SetForegroundWindow(handle);
+					BringToFront(handle);
 					return true;
 				}
 			}
+			return false;
+		}
+
+		private static void BringToFront(IntPtr handle)
+		{
+			var windowPlacement = new WindowPlacement{length = Marshal.SizeOf(typeof(WindowPlacement))};
+			GetWindowPlacement(handle, ref windowPlacement);
+
+			// Check if minimized
+			if (windowPlacement.showCmd == ShowWindowEnum.ShowMinimized)
+			{
+				windowPlacement.showCmd = ShowWindowEnum.ShowNormal;
+				SetWindowPlacement(handle, ref windowPlacement);
+			}
+
+			SetForegroundWindow(handle);
+		}
+
+		/// <summary>
+		/// Returns focus to the game after one of our own dialogs interrupted a scan. Waits until
+		/// Windows reports the game as the foreground window, then gives it a moment to start
+		/// accepting input and repaint, since captures read the screen and unfocused input is lost.
+		/// </summary>
+		/// <returns>False if the game never came to the foreground.</returns>
+		public static bool RefocusGame()
+		{
+			const int attempts = 20;
+			for (int i = 0; i < attempts; i++)
+			{
+				if (gameWindow != IntPtr.Zero && GetForegroundWindow() == gameWindow)
+				{
+					SystemWait(Speed.Normal);
+					return true;
+				}
+				BringToFront(gameWindow);
+				Wait(100);
+			}
+			Logger.Warn("Could not return focus to the game window.");
 			return false;
 		}
 

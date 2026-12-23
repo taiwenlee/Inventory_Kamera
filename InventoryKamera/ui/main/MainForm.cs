@@ -182,18 +182,35 @@ namespace InventoryKamera
         // pause-the-scan-thread mechanism (Phase 3 §3.3), no separate wait handle needed. If the form
         // is closing/disposed when this fires, args.ResolvedText simply stays null and
         // ScanViewModel.RequestCorrection falls back to the original OCR text.
+        // The Stop hotkey (Enter) is global, so it's suspended while the dialog is open -- otherwise
+        // confirming with Enter would cancel the scan instead of accepting the value.
         private void OnCorrectionRequested(OcrCorrectionEventArgs args)
         {
             try
             {
                 Invoke((System.Windows.Forms.MethodInvoker)delegate
                 {
-                    using (var dialog = new ui.OcrCorrectionForm(args.Image, args.RecognizedText, args.ConfidencePercent, args.FieldLabel))
+                    RemoveHotkey();
+                    try
                     {
-                        if (dialog.ShowDialog(this) == DialogResult.OK)
+                        using (var dialog = new ui.OcrCorrectionForm(args.Image, args.RecognizedText, args.ConfidencePercent, args.FieldLabel))
                         {
-                            args.ResolvedText = dialog.CorrectedText;
+                            if (dialog.ShowDialog(this) == DialogResult.OK)
+                            {
+                                args.ResolvedText = dialog.CorrectedText;
+                            }
                         }
+
+                        // The dialog closes on key-down. Wait for release so a held Enter's
+                        // auto-repeat doesn't hit the restored hotkey or the game.
+                        for (int i = 0; i < 200 && (GetAsyncKeyState(Keys.Enter) & 0x8000) != 0; i++)
+                        {
+                            Thread.Sleep(10);
+                        }
+                    }
+                    finally
+                    {
+                        if (running) RegisterStopHotkey();
                     }
                 });
             }
@@ -317,6 +334,14 @@ namespace InventoryKamera
             // Need to invoke method from the UI's handle, not the worker thread
             BeginInvoke((System.Windows.Forms.MethodInvoker)delegate { RemoveHotkey(); });
             Logger.Info("Hotkey removed");
+        }
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(Keys key);
+
+        private void RegisterStopHotkey()
+        {
+            HotkeyManager.Current.AddOrReplace("Stop", Keys.Enter, Hotkey_Pressed);
         }
 
         private void RemoveHotkey()
@@ -486,7 +511,7 @@ namespace InventoryKamera
                 }
                 running = true;
 
-                HotkeyManager.Current.AddOrReplace("Stop", Keys.Enter, Hotkey_Pressed);
+                RegisterStopHotkey();
                 Logger.Info("Hotkey registered");
                 var settings = Properties.Settings.Default;
                 var gameVersion = new DatabaseManager().LocalVersion.ToString(2);

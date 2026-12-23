@@ -181,6 +181,14 @@ namespace InventoryKamera
                     Logger.Debug("{0} item count below confidence threshold -- requesting inline correction", inventoryPage);
                     string corrected = progressReporter.RequestCorrection(countBitmap, text, confidencePercent, $"{inventoryPage} item count");
                     text = Regex.Replace(corrected ?? string.Empty, @"[^0-9/]", string.Empty);
+
+                    // The dialog took focus from the game; without it, every following controller
+                    // input is dropped and captures may show our own window instead of the game.
+                    if (!Navigation.RefocusGame())
+                    {
+                        progressReporter.AddError($"Could not switch back to Genshin after confirming the {inventoryPage} item count -- stopping this scan phase.");
+                        StopScanning = true;
+                    }
                 }
 
                 if (string.IsNullOrWhiteSpace(text) || scanSettings.LogScreenshots)
