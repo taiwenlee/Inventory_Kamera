@@ -20,7 +20,9 @@ jobs:
       contents: write
 
     env:
-      VERSION: ${{ github.event.inputs.tag || github.ref_name }}
+      # Not named VERSION: MSBuild reads that as the project's $(Version), and a value like
+      # "v2.0.0" makes package restore fail without an error message.
+      RELEASE_VERSION: ${{ github.event.inputs.tag || github.ref_name }}
 
     steps:
       - name: Checkout
@@ -55,7 +57,7 @@ jobs:
       - name: Package (portable zip)
         shell: pwsh
         run: |
-          $out = "InventoryKamera-$env:VERSION.zip"
+          $out = "InventoryKamera-$env:RELEASE_VERSION.zip"
           Compress-Archive -Path publish/* -DestinationPath $out
           echo "ARTIFACT=$out" >> $env:GITHUB_ENV
 
@@ -66,7 +68,7 @@ jobs:
         shell: pwsh
         run: |
           # Inno wants a bare SemVer (1.4.5); the tag is like v1.4.5.
-          $ver = $env:VERSION -replace '^v', ''
+          $ver = $env:RELEASE_VERSION -replace '^v', ''
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" installer\InventoryKamera.iss
           echo "INSTALLER=installer/Output/InventoryKamera-Setup-$ver.exe" >> $env:GITHUB_ENV
 
@@ -82,7 +84,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: InventoryKamera-${{ env.VERSION }}
+          name: InventoryKamera-${{ env.RELEASE_VERSION }}
           path: |
             ${{ env.ARTIFACT }}
             ${{ env.INSTALLER }}
