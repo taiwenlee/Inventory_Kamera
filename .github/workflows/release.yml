@@ -5,6 +5,8 @@ name: Release
 on:
   push:
     tags: [ 'v*' ]
+    # Trial run: builds and uploads the zip and installer, but the publish step below only runs for tags.
+    branches: [ Modernization-preview ]
   workflow_dispatch:
     inputs:
       tag:
