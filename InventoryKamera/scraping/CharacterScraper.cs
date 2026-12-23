@@ -287,12 +287,12 @@ namespace InventoryKamera
 			controller.Move(GameController.MenuDirection.Down, 3,
 				holdMs: InventoryScraper.ScaledControllerDelay(150), settleMs: InventoryScraper.ScaledControllerDelay(150));
 
-			void ScanConstellation(Character character)
+			bool ScanConstellation(Character character)
 			{
 				// Verify the roster cursor is actually on this character before pressing B -- on a
 				// manequin (no constellation page) B closes the whole Character menu and derails the
 				// scan. See VerifyOnExpectedCharacter.
-				if (!VerifyOnExpectedCharacter(character, "Constellation")) return;
+				if (!VerifyOnExpectedCharacter(character, "Constellation")) return false;
 
 				// Per user (2026-07-05): greedy (C6-first, read backward) mode only for 4-star
 				// characters so far -- see IsFourStarCharacter/ScanConstellationsGreedy.
@@ -300,6 +300,7 @@ namespace InventoryKamera
 					? ScanConstellationsGreedy(controller, character)
 					: ScanConstellations(controller, character);
 				Logger.Info("{0} Constellation: {1}", character.NameGOOD, character.Constellation);
+				return true;
 			}
 
 			// Per user (2026-07-05): no rewind step -- a full scan's cursor is already sitting on the
@@ -307,10 +308,19 @@ namespace InventoryKamera
 			// rather than assuming count taps), and a partial scan's cursor instead sits gapAfterLast
 			// characters past the last one scanned, so reading backward from there reaches the same
 			// characters a rewind-then-forward pass would, for far fewer shoulder taps.
-			if (endedAtFirstCharacter)
-				ScanRosterForward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation);
-			else
-				ScanRosterBackward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation);
+			List<int> skipped = endedAtFirstCharacter
+				? ScanRosterForward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation)
+				: ScanRosterBackward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation);
+
+			// Each character's tap distance from the first one, and the size of a full lap (0 if the
+			// scan stopped partway, so the roster's real length isn't known).
+			var positions = new List<int>();
+			foreach (int gap in gapsBeforeEach) positions.Add(gap + (positions.Count > 0 ? positions[positions.Count - 1] : 0));
+			int lap = endedAtFirstCharacter ? positions[count - 1] + wrapGap : 0;
+
+			// Both directions above end on the first character, and Phase 3 needs to start there.
+			foreach (int i in RetrySkipped(controller, characterList, positions, lap, startIndex: 0, returnToFirst: true, skipped, ScanConstellation))
+				progressReporter.AddError($"Could not read {characterList[i].NameGOOD}'s constellation. It was recorded as 0, and their talent levels may be too high.");
 
 			if (GameScanner.CancelRequested)
 			{
@@ -328,18 +338,23 @@ namespace InventoryKamera
 			controller.Move(GameController.MenuDirection.Down, 1,
 				holdMs: InventoryScraper.ScaledControllerDelay(150), settleMs: InventoryScraper.ScaledControllerDelay(150));
 
-			ScanRosterForward(controller, characterList, gapsBeforeEach, null, character =>
+			bool ScanTalent(Character character)
 			{
 				// Same identity check as the constellation pass: confirm the cursor is on this
 				// character before reading talents, so a drifted cursor doesn't record a manequin's or
 				// the wrong character's talent levels.
-				if (!VerifyOnExpectedCharacter(character, "Talent")) return;
+				if (!VerifyOnExpectedCharacter(character, "Talent")) return false;
 
 				character.Talents = ScanTalents(character);
 				Logger.Info("{0} Talents: {1}", character.NameGOOD, "{" + string.Join(", ", character.Talents.Select(kv => kv.Key + "=" + kv.Value).ToArray()) + "}");
 
 				ApplyConstellationTalentScaling(character);
-			});
+				return true;
+			}
+
+			skipped = ScanRosterForward(controller, characterList, gapsBeforeEach, null, ScanTalent);
+			foreach (int i in RetrySkipped(controller, characterList, positions, lap, startIndex: count - 1, returnToFirst: false, skipped, ScanTalent))
+				progressReporter.AddError($"Could not read {characterList[i].NameGOOD}'s talents. They were recorded as 0.");
 
 			ApplyTartagliaFix(Characters);
 			ApplySkirkFix(Characters);
@@ -369,12 +384,14 @@ namespace InventoryKamera
 		/// name="gapAfterLast"/> if given (used when the following phase also needs the cursor back
 		/// at the start), or not at all if null (the last phase needs no such trailing move).
 		/// </summary>
-		private void ScanRosterForward(GameController controller, List<Character> characters, List<int> gapsBeforeEach, int? gapAfterLast, Action<Character> scanCharacter)
+		/// <returns>Indexes of the characters <paramref name="scanCharacter"/> returned false for.</returns>
+		private List<int> ScanRosterForward(GameController controller, List<Character> characters, List<int> gapsBeforeEach, int? gapAfterLast, Func<Character, bool> scanCharacter)
 		{
+			var skipped = new List<int>();
 			int count = characters.Count;
 			for (int i = 0; i < count; i++)
 			{
-				scanCharacter(characters[i]);
+				if (!scanCharacter(characters[i])) skipped.Add(i);
 
 				// Per user (2026-07-05): a cancel request during Phase 2/3 previously went
 				// unchecked, silently finishing the whole roster pass instead of stopping.
@@ -387,6 +404,7 @@ namespace InventoryKamera
 				int? gap = i < count - 1 ? gapsBeforeEach[i + 1] : gapAfterLast;
 				if (gap.HasValue) AdvanceRoster(controller, Xbox360Button.RightShoulder, gap.Value);
 			}
+			return skipped;
 		}
 
 		/// <summary>
@@ -399,14 +417,16 @@ namespace InventoryKamera
 		/// reading backward from Phase 1's stopping point reaches the same characters a
 		/// rewind-to-start-then-forward pass would, without the wasted rewind taps.
 		/// </summary>
-		private void ScanRosterBackward(GameController controller, List<Character> characters, List<int> gapsBeforeEach, int gapAfterLast, Action<Character> scanCharacter)
+		/// <returns>Indexes of the characters <paramref name="scanCharacter"/> returned false for.</returns>
+		private List<int> ScanRosterBackward(GameController controller, List<Character> characters, List<int> gapsBeforeEach, int gapAfterLast, Func<Character, bool> scanCharacter)
 		{
+			var skipped = new List<int>();
 			int count = characters.Count;
 			for (int i = count - 1; i >= 0; i--)
 			{
 				int gap = i == count - 1 ? gapAfterLast : gapsBeforeEach[i + 1];
 				AdvanceRoster(controller, Xbox360Button.LeftShoulder, gap);
-				scanCharacter(characters[i]);
+				if (!scanCharacter(characters[i])) skipped.Add(i);
 
 				// Per user (2026-07-05): a cancel request during Phase 2/3 previously went
 				// unchecked, silently finishing the whole roster pass instead of stopping.
@@ -416,6 +436,54 @@ namespace InventoryKamera
 					break;
 				}
 			}
+			return skipped;
+		}
+
+		/// <summary>
+		/// Goes back once to the characters a roster pass skipped. <paramref name="positions"/> holds
+		/// each character's tap distance from the first one; the cursor must be on
+		/// <paramref name="startIndex"/>.
+		/// </summary>
+		/// <returns>Indexes of the characters that still failed.</returns>
+		private List<int> RetrySkipped(GameController controller, List<Character> characters, List<int> positions, int lap,
+			int startIndex, bool returnToFirst, List<int> skipped, Func<Character, bool> scanCharacter)
+		{
+			var failed = new List<int>(skipped);
+			if (skipped.Count == 0 || GameScanner.CancelRequested) return failed;
+
+			Logger.Info("Going back to {0} skipped character(s)", skipped.Count);
+			int cursor = positions[startIndex];
+
+			void MoveTo(int position)
+			{
+				int taps = SignedTaps(cursor, position, lap);
+				AdvanceRoster(controller, taps < 0 ? Xbox360Button.LeftShoulder : Xbox360Button.RightShoulder, Math.Abs(taps));
+				cursor = position;
+			}
+
+			foreach (int i in skipped)
+			{
+				MoveTo(positions[i]);
+				if (scanCharacter(characters[i])) failed.Remove(i);
+				if (GameScanner.CancelRequested) return failed;
+			}
+
+			if (returnToFirst) MoveTo(positions[0]);
+			return failed;
+		}
+
+		/// <summary>
+		/// Shoulder taps from one roster position to another: positive is right, negative is left.
+		/// The roster wraps around, so with a known <paramref name="lap"/> size this takes the shorter
+		/// way; 0 means the size is unknown, and it never wraps.
+		/// </summary>
+		internal static int SignedTaps(int from, int to, int lap)
+		{
+			int taps = to - from;
+			if (lap <= 0) return taps;
+
+			taps = ((taps % lap) + lap) % lap;
+			return taps > lap / 2 ? taps - lap : taps;
 		}
 
 		/// <summary>
@@ -467,14 +535,15 @@ namespace InventoryKamera
 		/// the wrong slot -- pressing confirm on a manequin closes the whole Character menu, and reading
 		/// a wrong slot records another character's constellation/talent data. Returns false (and logs)
 		/// on any mismatch or unreadable slot, so the caller skips that character rather than corrupting
-		/// it. Uses a small retry budget (fails fast on a wrong slot); the name/element header is shown
-		/// on every Character sub-tab, so it reads the same region as Phase 1's Attributes read.
+		/// it. The name/element header is shown on every Character sub-tab, so it reads the same region,
+		/// with the same number of retries, as Phase 1. A wrong slot still fails fast: its name reads fine,
+		/// it just doesn't match. (5 retries weren't enough: a live 2026-12-23 scan skipped 7 characters.)
 		/// </summary>
 		private bool VerifyOnExpectedCharacter(Character character, string phaseLabel)
 		{
 			string currentName = null, currentElement = null;
-			ScanNameAndElement(ref currentName, ref currentElement, maxAttempts: 5);
-			if (currentName == character.NameGOOD) return true;
+			ScanNameAndElement(ref currentName, ref currentElement);
+			if (character.Matches(currentName, currentElement)) return true;
 
 			Logger.Warn("{0} scan expected \"{1}\" but the selected slot reads \"{2}\" -- skipping this character.",
 				phaseLabel, character.NameGOOD, currentName ?? "(unreadable)");
@@ -676,15 +745,13 @@ namespace InventoryKamera
 		/// <summary>
 		/// Reads the always-visible name/element region on the Attributes sub-tab. Region re-measured
 		/// (2026-07-05) with <c>ui/CoordinatePickerForm.cs</c> against a two-line wrapped name.
-		/// <paramref name="maxAttempts"/> caps the retry loop -- Phase 1's roster read uses the default
-		/// 20 (a genuine character should read within that), while the Phase 2 constellation guard
-		/// passes a smaller budget so it fails fast on a manequin/wrong slot instead of burning the full
-		/// 20 retries before skipping. Returns the raw OCR text from the final attempt (name and
+		/// Returns the raw OCR text from the final attempt (name and
 		/// element are read from one combined OCR string, so callers can surface it in a failure
 		/// message to show what was actually read).
 		/// </summary>
-		private string ScanNameAndElement(ref string name, ref string element, int maxAttempts = 20)
+		private string ScanNameAndElement(ref string name, ref string element)
 		{
+			const int maxAttempts = 20;
 			int attempts = 0; // reduced from 75 per user (2026-07-05) -- 75 retries at Speed.Fast was too slow when parsing genuinely fails
 			Rectangle region = NameElementRegion();
 			string rawText = "";

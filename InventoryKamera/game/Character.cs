@@ -24,6 +24,16 @@ namespace InventoryKamera
             }
         }
 
+        /// <summary>
+        /// Whether a name and element read from the screen are this character. Compares the name as
+        /// read, not <see cref="NameGOOD"/>: that one adds the Traveler's element ("TravelerCryo"),
+        /// while the screen only ever says "Traveler".
+        /// </summary>
+        internal bool Matches(string name, string element)
+        {
+            return _nameKey == name && string.Equals(Element, element, StringComparison.OrdinalIgnoreCase);
+        }
+
         [JsonProperty("level")]
         public int Level { get; internal set; }
 
