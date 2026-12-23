@@ -731,6 +731,8 @@ access to the running app in this environment — the user pasted screenshots ea
     survive an upgrade.
   - Recheck the "Launch" option on the last page: it failed live with error 740 (2026-12-23); added
     the `shellexec` flag so Windows can show the admin prompt. LIVE-VERIFY NEEDED.
+  - Recheck scanning in the packaged build: OCR failed live there (2026-12-23) because Tesseract
+    couldn't locate its native DLLs in a single-file exe; fixed in `OcrService`. LIVE-VERIFY NEEDED.
   - `release.yml` doesn't mark `-alpha`/`-preview` tags as prereleases; set `prerelease` from the tag.
   - Consider offering the ViGEmBus driver install (see §6c).
 - **Game data lists (per user, 2026-12-23):** setup downloads `inventorylists/`, and every app update

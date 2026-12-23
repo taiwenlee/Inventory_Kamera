@@ -17,6 +17,13 @@ namespace InventoryKamera
 
         private BlockingCollection<TesseractEngine> engines;
 
+        static OcrService()
+        {
+            // Tesseract finds its native x64/x86 DLLs from its own assembly's location, which is empty
+            // in a single-file build (as released) and makes it throw. Point it at the app's folder.
+            TesseractEnviornment.CustomSearchPath = AppContext.BaseDirectory;
+        }
+
         /// <param name="tesseractDatapath">Directory containing the trained data files.</param>
         /// <param name="tesseractLanguage">Trained data file name (without extension).</param>
         /// <param name="engineCount">
