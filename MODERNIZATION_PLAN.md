@@ -731,8 +731,22 @@ access to the running app in this environment — the user pasted screenshots ea
     the `[Run]` entry probably needs the `shellexec` flag.
   - `release.yml` doesn't mark `-alpha`/`-preview` tags as prereleases; set `prerelease` from the tag.
   - Consider offering the ViGEmBus driver install (see §6c).
+- **Game data lists (per user, 2026-12-23):** setup downloads `inventorylists/`, and every app update
+  refreshes it, so the first launch is ready to scan. Today neither happens: a missing folder is
+  built on first launch, blocking startup. Planned:
+  - Add a windowless command-line mode to the app (e.g. `--update-lists`) that calls
+    `DatabaseManager.UpdateGameData` and exits with a success/failure code. The installer runs it
+    after copying files, with the install folder as working directory and a "Downloading game data"
+    message.
+  - Fresh install builds the lists; upgrade runs a normal (not forced) update, which keeps existing
+    corrections such as the Traveler's `ConstellationOrder`.
+  - A failed download (offline, GitLab down) must not fail setup; the app retries at launch.
+  - The app requires admin, so this step triggers a UAC prompt unless the mode avoids needing it.
+  - Fresh lists still lack Cryo and the hand-corrected Traveler `ConstellationOrder` until
+    `DatabaseManager` generates them correctly.
 - **Updater (today: notify only):** the launch check offers to open the GitHub release page. Planned:
-  - Download the new installer from within the app, verify it, run it, and relaunch.
+  - Download the new installer from within the app, verify it, run it (which also refreshes the game
+    data lists), and relaunch.
   - Compare prerelease versions properly (alpha → alpha.2 → 2.0.0), and only offer prereleases to
     users already on one.
   - Decide how zip (portable) users update: keep the link, or replace files in place.
