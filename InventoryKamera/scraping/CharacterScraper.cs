@@ -164,11 +164,31 @@ namespace InventoryKamera
 			int gapSinceLastRecorded = 0;
 			int wrapGap = 0; // taps from the last recorded character back to the first, once wrapped
 			int unrecognizedCount = 0; // non-manequin slots whose name/element couldn't be read
+			string previousName = null;
+			int repeatedTaps = 0;
 
 			while (true)
 			{
 				string name = null, element = null;
 				string rawRead = ScanNameAndElement(ref name, ref element);
+
+				// Same name as the previous slot: the game hasn't redrawn yet.
+				for (int wait = 0; wait < 10 && !string.IsNullOrWhiteSpace(name) && name == previousName; wait++)
+				{
+					Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
+					rawRead = ScanNameAndElement(ref name, ref element);
+				}
+
+				// Still unchanged: the tap was lost, so repeat it without counting it.
+				if (!string.IsNullOrWhiteSpace(name) && name == previousName && repeatedTaps < 2 && !GameScanner.CancelRequested)
+				{
+					Logger.Warn("Still on {0} after moving to the next character; trying again.", name);
+					repeatedTaps++;
+					AdvanceRoster(controller, Xbox360Button.RightShoulder, 1);
+					continue;
+				}
+				repeatedTaps = 0;
+				previousName = name;
 
 				bool isManequin = name == "Manequin1" || name == "Manequin2";
 				bool hasValidNameAndElement = !isManequin && !string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(element);
@@ -312,13 +332,10 @@ namespace InventoryKamera
 				? ScanRosterForward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation)
 				: ScanRosterBackward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation);
 
-			// Each character's tap distance from the first one, and the size of a full lap (0 if the
-			// scan stopped partway, so the roster's real length isn't known).
 			var positions = new List<int>();
 			foreach (int gap in gapsBeforeEach) positions.Add(gap + (positions.Count > 0 ? positions[positions.Count - 1] : 0));
 			int lap = endedAtFirstCharacter ? positions[count - 1] + wrapGap : 0;
 
-			// Both directions above end on the first character, and Phase 3 needs to start there.
 			foreach (int i in RetrySkipped(controller, characterList, positions, lap, startIndex: 0, returnToFirst: true, skipped, ScanConstellation))
 				progressReporter.AddError($"Could not read {characterList[i].NameGOOD}'s constellation. It was recorded as 0, and their talent levels may be too high.");
 
@@ -384,7 +401,6 @@ namespace InventoryKamera
 		/// name="gapAfterLast"/> if given (used when the following phase also needs the cursor back
 		/// at the start), or not at all if null (the last phase needs no such trailing move).
 		/// </summary>
-		/// <returns>Indexes of the characters <paramref name="scanCharacter"/> returned false for.</returns>
 		private List<int> ScanRosterForward(GameController controller, List<Character> characters, List<int> gapsBeforeEach, int? gapAfterLast, Func<Character, bool> scanCharacter)
 		{
 			var skipped = new List<int>();
@@ -417,7 +433,6 @@ namespace InventoryKamera
 		/// reading backward from Phase 1's stopping point reaches the same characters a
 		/// rewind-to-start-then-forward pass would, without the wasted rewind taps.
 		/// </summary>
-		/// <returns>Indexes of the characters <paramref name="scanCharacter"/> returned false for.</returns>
 		private List<int> ScanRosterBackward(GameController controller, List<Character> characters, List<int> gapsBeforeEach, int gapAfterLast, Func<Character, bool> scanCharacter)
 		{
 			var skipped = new List<int>();
@@ -439,12 +454,7 @@ namespace InventoryKamera
 			return skipped;
 		}
 
-		/// <summary>
-		/// Goes back once to the characters a roster pass skipped. <paramref name="positions"/> holds
-		/// each character's tap distance from the first one; the cursor must be on
-		/// <paramref name="startIndex"/>.
-		/// </summary>
-		/// <returns>Indexes of the characters that still failed.</returns>
+		/// <summary>Revisits skipped characters once and returns the indexes that still failed.</summary>
 		private List<int> RetrySkipped(GameController controller, List<Character> characters, List<int> positions, int lap,
 			int startIndex, bool returnToFirst, List<int> skipped, Func<Character, bool> scanCharacter)
 		{
@@ -473,9 +483,7 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Shoulder taps from one roster position to another: positive is right, negative is left.
-		/// The roster wraps around, so with a known <paramref name="lap"/> size this takes the shorter
-		/// way; 0 means the size is unknown, and it never wraps.
+		/// Shortest way around the roster (negative = left); <paramref name="lap"/> 0 means don't wrap.
 		/// </summary>
 		internal static int SignedTaps(int from, int to, int lap)
 		{
@@ -536,14 +544,19 @@ namespace InventoryKamera
 		/// a wrong slot records another character's constellation/talent data. Returns false (and logs)
 		/// on any mismatch or unreadable slot, so the caller skips that character rather than corrupting
 		/// it. The name/element header is shown on every Character sub-tab, so it reads the same region,
-		/// with the same number of retries, as Phase 1. A wrong slot still fails fast: its name reads fine,
-		/// it just doesn't match. (5 retries weren't enough: a live 2026-12-23 scan skipped 7 characters.)
+		/// with the same number of retries, as Phase 1.
 		/// </summary>
 		private bool VerifyOnExpectedCharacter(Character character, string phaseLabel)
 		{
 			string currentName = null, currentElement = null;
-			ScanNameAndElement(ref currentName, ref currentElement);
-			if (character.Matches(currentName, currentElement)) return true;
+			for (int attempt = 0; attempt < 4; attempt++)
+			{
+				if (attempt > 0) Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
+
+				ScanNameAndElement(ref currentName, ref currentElement);
+				if (character.Matches(currentName, currentElement)) return true;
+				if (currentName == null) break;
+			}
 
 			Logger.Warn("{0} scan expected \"{1}\" but the selected slot reads \"{2}\" -- skipping this character.",
 				phaseLabel, character.NameGOOD, currentName ?? "(unreadable)");
@@ -955,7 +968,7 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Reads the currently-focused constellation node's unlock state, retrying up to 3 times
+		/// Reads the currently-focused constellation node's unlock state, retrying up to 6 times
 		/// (re-capturing a fresh screenshot each time, not just re-OCRing the same bitmap -- a miss is
 		/// more likely the node-move animation not having settled yet than a deterministic misread) --
 		/// see <see cref="ScanConstellations"/>'s doc comment history for why. Reads via
@@ -969,7 +982,8 @@ namespace InventoryKamera
 		/// </summary>
 		private bool ReadConstellationActivated(Rectangle activatedRegion)
 		{
-			for (int readAttempt = 0; readAttempt < 3; readAttempt++)
+			int lockedReads = 0;
+			for (int readAttempt = 0; readAttempt < 6; readAttempt++)
 			{
 				if (readAttempt > 0) Navigation.SystemWait(200f);
 
@@ -978,13 +992,16 @@ namespace InventoryKamera
 				imagePreprocessor.SetInvert(ref bm);
 				Bitmap n = imagePreprocessor.ConvertToGrayscale(bm);
 
-				string text = ocrService.AnalyzeText(n, Tesseract.PageSegMode.SingleBlock).Trim();
-				bool activated = text.ToLower().Contains("activated");
+				string text = ocrService.AnalyzeText(n, Tesseract.PageSegMode.SingleBlock).Trim().ToLower();
+				bool activated = text.Contains("activated");
 
 				n.Dispose();
 				bm.Dispose();
 
 				if (activated) return true;
+
+				Logger.Debug("Constellation not read as activated (attempt {0}/6): \"{1}\"", readAttempt + 1, text);
+				if (text.Contains("activate") && ++lockedReads == 2) return false;
 			}
 			return false;
 		}
@@ -1078,7 +1095,8 @@ namespace InventoryKamera
 		/// Per user (2026-07-05): the mouse path's Mona/Ayaka movement-talent row skip does not apply
 		/// here -- removed after a live test got stuck retrying (found 3 "Lv. XX" rows, wanted 4)
 		/// rather than just taking the 3 that were actually there. Retries (matching the mouse path's
-		/// per-icon retry loop) until at least 3 "Lv. XX" rows are found. Region measured (2026-07-05)
+		/// per-icon retry loop) until two reads in a row find the same 3 "Lv. XX" rows, since the
+		/// numbers fade in. Region measured (2026-07-05)
 		/// with <c>ui/CoordinatePickerForm.cs</c>.
 		/// </summary>
 		private Dictionary<string, int> ScanTalents(Character character)
@@ -1098,6 +1116,7 @@ namespace InventoryKamera
 
 			const int requiredRows = 3;
 			int attempt = 0;
+			List<int> previousLevels = null;
 
 			while (attempt < 20) // reduced from 50 per user (2026-07-05), matching ScanNameAndElement/ScanLevel's cap
 			{
@@ -1117,7 +1136,10 @@ namespace InventoryKamera
 						levels.Add(lvl);
 				}
 
-				if (levels.Count >= requiredRows)
+				levels = levels.Take(requiredRows).ToList();
+				bool complete = levels.Count == requiredRows;
+
+				if (complete && previousLevels != null && levels.SequenceEqual(previousLevels))
 				{
 					talents["auto"] = levels[0];
 					talents["skill"] = levels[1];
@@ -1134,7 +1156,11 @@ namespace InventoryKamera
 					break;
 				}
 
-				Logger.Debug("Controller talent scan: found {0}/{1} \"Lv. XX\" rows, retrying", levels.Count, requiredRows);
+				if (!complete)
+					Logger.Debug("Controller talent scan: found {0}/{1} \"Lv. XX\" rows, retrying", levels.Count, requiredRows);
+				else if (previousLevels != null)
+					Logger.Debug("Controller talent scan: read {0} after {1}, retrying", string.Join("/", levels), string.Join("/", previousLevels));
+				previousLevels = complete ? levels : null;
 				n.Dispose();
 				bm.Dispose();
 				attempt++;
