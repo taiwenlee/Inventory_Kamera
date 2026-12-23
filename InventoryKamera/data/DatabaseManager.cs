@@ -366,11 +366,9 @@ namespace InventoryKamera
             // wipes `data`/`newData` to empty in-memory, but the file on disk still has the last
             // good, manually-corrected version), then re-apply it after the build below regardless of
             // what that logic computes -- see the re-apply site further down.
-            // Element is preserved for the same reason: the build below only knows a fixed set, while
-            // the list shipped with the app (inventorylists/) can already include newer ones.
             JToken preservedTravelerConstellationOrder = null;
             JToken preservedTravelerElements = null;
-            // Manequins aren't in the downloaded data at all; they exist only in the shipped list.
+            // Not in the downloaded data; they exist only in the shipped list.
             var preservedManequins = new Dictionary<string, JObject>();
             try
             {

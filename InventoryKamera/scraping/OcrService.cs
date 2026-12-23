@@ -19,8 +19,7 @@ namespace InventoryKamera
 
         static OcrService()
         {
-            // Tesseract finds its native x64/x86 DLLs from its own assembly's location, which is empty
-            // in a single-file build (as released) and makes it throw. Point it at the app's folder.
+            // Tesseract can't find its native DLLs in a single-file build without this.
             TesseractEnviornment.CustomSearchPath = AppContext.BaseDirectory;
         }
 

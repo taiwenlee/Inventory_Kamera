@@ -168,9 +168,6 @@ namespace InventoryKamera
             ProgramStatus_Label.Invoke(render);
         }
 
-        // Keeps the status inside its own column (as wide as the Scan button, down to the ETA line)
-        // by shrinking the font when needed. Auto-sizing let longer statuses run under the export
-        // button and cover the "Materials:" label.
         private void FitProgramStatusLabel()
         {
             ProgramStatus_Label.AutoSize = false;
@@ -200,8 +197,7 @@ namespace InventoryKamera
         // pause-the-scan-thread mechanism (Phase 3 §3.3), no separate wait handle needed. If the form
         // is closing/disposed when this fires, args.ResolvedText simply stays null and
         // ScanViewModel.RequestCorrection falls back to the original OCR text.
-        // The Stop hotkey (Enter) is global, so it's suspended while the dialog is open -- otherwise
-        // confirming with Enter would cancel the scan instead of accepting the value.
+        // Suspended so confirming the dialog with Enter doesn't stop the scan.
         private void OnCorrectionRequested(OcrCorrectionEventArgs args)
         {
             try
@@ -219,8 +215,7 @@ namespace InventoryKamera
                             }
                         }
 
-                        // The dialog closes on key-down. Wait for release so a held Enter's
-                        // auto-repeat doesn't hit the restored hotkey or the game.
+                        // A held Enter would otherwise hit the restored hotkey.
                         for (int i = 0; i < 200 && (GetAsyncKeyState(Keys.Enter) & 0x8000) != 0; i++)
                         {
                             Thread.Sleep(10);

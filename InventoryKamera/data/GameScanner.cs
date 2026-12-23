@@ -151,8 +151,6 @@ namespace InventoryKamera
             // Assign Wanderer's custom name
             GenshinProcesor.UpdateCharacterName("wanderer", scanSettings.WandererName);
 
-			// Manequin entries come only from the shipped characters.json (the game data has none), so
-			// a list rebuilt from scratch lacks them. Scan anyway; manequins just go unrecognized.
 			foreach (var (key, name) in new[] { ("manequin1", scanSettings.Manequin1Name), ("manequin2", scanSettings.Manequin2Name) })
 			{
 				if (GenshinProcesor.Characters.ContainsKey(key)) GenshinProcesor.UpdateCharacterName(key, name);

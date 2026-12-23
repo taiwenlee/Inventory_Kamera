@@ -18,7 +18,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          # 8.0 supplies the runtime the tests run on (they target net8.0).
+          # 8.0: the tests' runtime
           dotnet-version: |
             8.0.x
             9.0.x

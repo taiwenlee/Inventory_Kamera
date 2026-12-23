@@ -25,9 +25,7 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// Whether a name and element read from the screen are this character. Compares the name as
-        /// read, not <see cref="NameGOOD"/>: that one adds the Traveler's element ("TravelerCryo"),
-        /// while the screen only ever says "Traveler".
+        /// NameGOOD can't be compared directly: it adds the Traveler's element, the screen doesn't.
         /// </summary>
         internal bool Matches(string name, string element)
         {

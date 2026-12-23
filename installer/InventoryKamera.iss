@@ -2,7 +2,7 @@
 ;
 ; Version is injected by the build (release.yml) via the command line, e.g.
 ;   ISCC /DAppVersion=1.4.5 installer\InventoryKamera.iss
-; It needs the two setup files listed under [Files] in installer\redist; release.yml downloads them.
+; Needs the files in installer\redist, which release.yml downloads.
 ; Falling back to 0.0.0 for a bare local compile so the script still builds.
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -30,7 +30,6 @@ AppUpdatesURL={#AppURL}/releases
 ; run privilege are independent.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\{#AppName}
-; Ask for a folder on new installs only: choosing another one while updating would leave the old copy behind.
 DisableDirPage=auto
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -51,7 +50,6 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-; Offered only when missing (see [Code]). Each one shows its own Windows permission prompt.
 Name: "vigembus"; Description: "ViGEmBus virtual controller driver (needed to scan)"; GroupDescription: "Missing requirements:"; Check: NeedsViGEmBus
 Name: "vcredist"; Description: "Microsoft Visual C++ runtime (needed to read text)"; GroupDescription: "Missing requirements:"; Check: NeedsVCRedist
 
@@ -69,15 +67,14 @@ Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-; runas: both install system-wide, so they need admin even though this setup doesn't.
 Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /passive /norestart"; Verb: runas; StatusMsg: "Installing the Visual C++ runtime..."; Flags: shellexec waituntilterminated; Tasks: vcredist
 Filename: "{tmp}\ViGEmBus_1.22.0_x64_x86_arm64.exe"; Parameters: "/qn /norestart"; Verb: runas; StatusMsg: "Installing the ViGEmBus driver..."; Flags: shellexec waituntilterminated; Tasks: vigembus
-; shellexec: the app requires admin, and only a shell launch can show the UAC prompt (else error 740).
+; shellexec: the app requires admin (error 740 without it).
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec
 
 [Code]
 const
-  // Setup's own registry entry for this app: the AppId above plus "_is1".
+  // AppId + "_is1"
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{425C7575-32DA-4BD0-9BBC-A653F5124774}_is1';
 
 function NeedsViGEmBus: Boolean;
@@ -85,7 +82,7 @@ begin
   Result := not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\ViGEmBus');
 end;
 
-// Tesseract's DLLs need the 2019 (14.20) or newer x64 runtime.
+// Tesseract needs 14.20 or newer.
 function NeedsVCRedist: Boolean;
 var
   Installed, Minor: Cardinal;
@@ -96,7 +93,6 @@ begin
     and (Minor >= 20));
 end;
 
-// If a copy is already installed, offer to update/repair or uninstall it before the wizard opens.
 function InitializeSetup(): Boolean;
 var
   Uninstaller, InstalledVersion: String;
@@ -108,13 +104,12 @@ begin
 
   if not RegQueryStringValue(HKCU, UninstallKey, 'UninstallString', Uninstaller) then Exit;
   Uninstaller := RemoveQuotes(Uninstaller);
-  // The folder was deleted by hand: treat it as a new install.
   if not FileExists(Uninstaller) then Exit;
 
   if not RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', InstalledVersion) then
     InstalledVersion := 'unknown';
 
-  // Filled in here because a script line can't start with "[": Inno Setup reads that as a section name.
+  // Not an inline array: Inno Setup reads a line starting with "[" as a section.
   SetArrayLength(Labels, 2);
   if InstalledVersion = '{#AppVersion}' then
     Labels[0] := '&Repair'#13#10'Reinstall this version in the same folder. Your settings are kept.'
@@ -131,7 +126,6 @@ begin
     IDNO:
       begin
         Result := False;
-        // The uninstaller asks for confirmation itself.
         if not Exec(Uninstaller, '', '', SW_SHOWNORMAL, ewNoWait, ResultCode) then
           MsgBox('Could not start the uninstaller: ' + SysErrorMessage(ResultCode), mbError, MB_OK);
       end;

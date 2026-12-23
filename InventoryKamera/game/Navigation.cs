@@ -342,9 +342,7 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Returns focus to the game after one of our own dialogs interrupted a scan. Waits until
-		/// Windows reports the game as the foreground window, then gives it a moment to start
-		/// accepting input and repaint, since captures read the screen and unfocused input is lost.
+		/// Returns focus to the game after one of our own dialogs interrupted a scan.
 		/// </summary>
 		/// <returns>False if the game never came to the foreground.</returns>
 		public static bool RefocusGame()

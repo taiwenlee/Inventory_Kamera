@@ -51,8 +51,6 @@
     <None Update="tessdata\genshin_fast_09_04_21.traineddata">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <!-- Game data lists, so a new copy works without downloading them first. The app updates its own
-         copy; PreserveNewest leaves that copy alone unless the files here are newer. -->
     <None Update="inventorylists\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
