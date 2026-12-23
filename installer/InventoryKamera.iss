@@ -73,7 +73,8 @@ const
 // If a copy is already installed, offer to update/repair or uninstall it before the wizard opens.
 function InitializeSetup(): Boolean;
 var
-  Uninstaller, InstalledVersion, UpdateLabel: String;
+  Uninstaller, InstalledVersion: String;
+  Labels: TArrayOfString;
   ResultCode: Integer;
 begin
   Result := True;
@@ -87,15 +88,18 @@ begin
   if not RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', InstalledVersion) then
     InstalledVersion := 'unknown';
 
+  // Filled in here because a script line can't start with "[": Inno Setup reads that as a section name.
+  SetArrayLength(Labels, 2);
   if InstalledVersion = '{#AppVersion}' then
-    UpdateLabel := '&Repair'#13#10'Reinstall this version in the same folder. Your settings are kept.'
+    Labels[0] := '&Repair'#13#10'Reinstall this version in the same folder. Your settings are kept.'
   else
-    UpdateLabel := '&Install version {#AppVersion}'#13#10'Replace the installed version in the same folder. Your settings are kept.';
+    Labels[0] := '&Install version {#AppVersion}'#13#10'Replace the installed version in the same folder. Your settings are kept.';
+
+  Labels[1] := '&Uninstall'#13#10'Remove {#AppName} from this PC.';
 
   case TaskDialogMsgBox('{#AppName} is already installed',
                         'Installed version: ' + InstalledVersion + #13#10'Close {#AppName} before you continue.',
-                        mbInformation, MB_YESNOCANCEL,
-                        [UpdateLabel, '&Uninstall'#13#10'Remove {#AppName} from this PC.'], 0) of
+                        mbInformation, MB_YESNOCANCEL, Labels, 0) of
     IDYES:
       Result := True;
     IDNO:

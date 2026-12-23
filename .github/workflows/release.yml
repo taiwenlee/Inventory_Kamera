@@ -69,7 +69,14 @@ jobs:
         run: |
           # Inno wants a bare SemVer (1.4.5); the tag is like v1.4.5.
           $ver = $env:RELEASE_VERSION -replace '^v', ''
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" installer\InventoryKamera.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" installer\InventoryKamera.iss 2>&1 | Tee-Object -FilePath iscc.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            # Repeat the end of the output as an annotation, so the cause shows on the run page.
+            $tail = (Get-Content iscc.log -Tail 15) -join "`n"
+            Write-Output "::error title=Installer build failed::$($tail.Replace('%', '%25').Replace("`n", '%0A'))"
+            exit $code
+          }
           echo "INSTALLER=installer/Output/InventoryKamera-Setup-$ver.exe" >> $env:GITHUB_ENV
 
       - name: Publish GitHub Release
