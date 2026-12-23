@@ -18,7 +18,7 @@
 
 **Runtime:** the app now targets **`net8.0-windows7.0`** (was net472 through Phase 0; bumped from bare `net8.0-windows` after live testing surfaced 670+ spurious CA1416 warnings — see below). Single-file self-contained publish verified working. OCR worker pipeline runs on `System.Threading.Channels` + `Task`s instead of a hand-rolled locking queue + polling `Thread`s.
 
-**Test/CI status:** 135 tests green (net8.0, 2026-12-23), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs — not pushes to `Modernization-preview`) and a tag-driven release workflow (publishing single-file self-contained) are live.
+**Test/CI status:** 130 tests green (net8.0, 2026-12-23), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
 
 **Standing gap:** live smoke-testing during Phase 2 (2026-07-01) surfaced two real bugs missed by build/test verification alone — a pre-existing `NullReferenceException` in `GetPageOfItems` when page-item detection exhausts its retries with `LogScreenshots` enabled, and a cancel-latency regression (same method's retry loop had no `CancelRequested` check, so Stop couldn't interrupt it — previously masked by the crash). Both fixed and verified live. A full scan was also run live after the `IScanProgressReporter` seam (§2.5's first slice) landed, confirming progress display, error reporting, and cancel all still behave identically now that scan logic goes through the injected interface instead of the static `UserInterface` directly. This is a reminder that build+test-green doesn't substitute for live verification on a scan-heavy, UI-automation-driven app like this one; keep testing live where practical as Phase 2 continues.
 
@@ -720,7 +720,12 @@ access to the running app in this environment — the user pasted screenshots ea
 - Keyboard navigation and clear status/error surfaces — still open.
 
 ### 3.5 Onboarding & errors
-- First-run guided setup wizard (resolution/language/keybinds).
+- **First-time setup (small version, after alpha.2):** on first launch, show a short welcome (enter
+  character names, check key bindings, set Genshin to English), then open the existing Settings
+  dialog. If ViGEmBus is missing, offer its download page. Show once; skip it for upgrades with saved
+  settings unless the Traveler name is blank. Also point `GameController`'s missing-driver message at
+  the same download page as the release notes (`nefarius/ViGEmBus`).
+- Later: full guided setup wizard (resolution/language/keybinds).
 - Friendly error panel with "copy diagnostics" (zips `logging/` + version) to streamline bug reports.
 
 ### 3.6 Installer & updater — 🔄 installer built, not shipped; updater not started (added 2026-12-23)
@@ -729,11 +734,10 @@ access to the running app in this environment — the user pasted screenshots ea
   they are zip-only. Before shipping:
   - Test install, upgrade and uninstall live, including that settings, `inventorylists/` and exports
     survive an upgrade.
-  - Recheck the "Launch" option on the last page: it failed live with error 740 (2026-12-23); added
-    the `shellexec` flag so Windows can show the admin prompt. LIVE-VERIFY NEEDED.
-  - Recheck scanning in the packaged build: OCR failed live there (2026-12-23) because Tesseract
-    couldn't locate its native DLLs in a single-file exe; fixed in `OcrService`. LIVE-VERIFY NEEDED.
-  - `release.yml` doesn't mark `-alpha`/`-preview` tags as prereleases; set `prerelease` from the tag.
+  - Done, live-verified by the user (2026-12-23): launching from the last page (`8cfa194`) and
+    scanning in the packaged build (`1a1ab1a`).
+  - When a copy is already installed, setup offers update/repair or uninstall (added 2026-12-23).
+    LIVE-VERIFY NEEDED: update, repair, uninstall and cancel.
   - Consider offering the ViGEmBus driver install (see §6c).
 - **Game data lists (per user, 2026-12-23):** setup downloads `inventorylists/`, and every app update
   refreshes it, so the first launch is ready to scan. Builds now include the repo's copy of the lists
@@ -1177,17 +1181,19 @@ done, and Phase 3 is in progress. The order below is a suggestion, not a decisio
    `e5775f6`. Before tagging:
    - Live-check the item-count dialog's return to the game (`bc4f502`) and the status text layout
      (`9cbeb2d`).
-   - Mark it as a prerelease; `release.yml` doesn't do this yet (§3.6).
-   - Bump `AppInfo.PreReleaseTag` to match the tag.
+   - Done 2026-12-23: `AppInfo.PreReleaseTag` is `-alpha.2`, and `release.yml` marks tags with a
+     suffix as prereleases.
    - Ships with `InventoryKamera/inventorylists/` (game data 7.3.0, including Cryo for the Traveler
      and manequins), copied into every build. Refresh that folder before each release.
 2. **Fix Materials/Dev-Items quantities after scrolling** — see §6c's PLANNED entry. Wrong counts can
    reach exports without a warning.
-3. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.
-4. **Installer and in-app updater** (§3.6): ship the existing installer first, then build the updater.
-5. **Artifact sort-mode selection** (§6c), so artifact filters can stop a scan early.
-6. **First-run setup wizard** (§3.5) and keyboard navigation (§3.4).
-7. **Merge to `master` and release 2.0.0.** Until §3.6's version comparison lands, 2.0.0 alpha users
+3. **First-time setup** (§3.5): the small version, planned for after alpha.2 (user decision,
+   2026-12-23).
+4. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.
+5. **Installer and in-app updater** (§3.6): ship the existing installer first, then build the updater.
+6. **Artifact sort-mode selection** (§6c), so artifact filters can stop a scan early.
+7. **Full setup wizard** (§3.5) and keyboard navigation (§3.4).
+8. **Merge to `master` and release 2.0.0.** Until §3.6's version comparison lands, 2.0.0 alpha users
    won't be notified of the final 2.0.0.
 
 Unscheduled:

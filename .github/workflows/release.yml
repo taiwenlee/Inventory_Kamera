@@ -80,6 +80,8 @@ jobs:
             ${{ env.ARTIFACT }}
             ${{ env.INSTALLER }}
           generate_release_notes: true
+          # Tags with a suffix (v2.0.0-alpha.2) are prereleases, so GitHub won't show them as "Latest".
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
