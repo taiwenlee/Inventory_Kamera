@@ -59,7 +59,6 @@ Win32 screen capture + Tesseract OCR and exports GOOD-format JSON. Windows-only 
 
 ## Current focus (keep this section ≤5 lines; update per reflection.md §4)
 
-Branch `Modernization-preview`, clean, up to date with origin. §6c controller-driven scan
-navigation is **done**: all five scan types (Weapons/Artifacts/Materials/Character Dev
-Items/Character) are controller-driven and mouse-mode code is removed. Remaining small gaps:
-weapon locked-status detection, artifact sort-mode selection. Next-step candidates: plan §9.
+Branch `Modernization-preview`, not yet merged to `master`. All five scan types are
+controller-driven (plan §6c). Next: release `v2.0.0-alpha.2` (the published alpha errors at launch;
+fixed in `e5775f6`), then fix Materials/Dev-Items quantities after scrolling. Full order: plan §9.
