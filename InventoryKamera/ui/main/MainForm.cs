@@ -386,7 +386,8 @@ namespace InventoryKamera
             ProgramStatus_Label.Text = "";
             if (string.IsNullOrWhiteSpace(Properties.Settings.Default.OutputPath))
             {
-                Properties.Settings.Default.OutputPath = Directory.GetCurrentDirectory() + @"\GenshinData";
+                Properties.Settings.Default.OutputPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Inventory Kamera");
             }
 
             ScanAllArtifactPages_CheckBox.Checked = SortByObtainedControl.Value == 0;
