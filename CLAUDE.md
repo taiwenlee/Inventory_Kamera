@@ -61,4 +61,4 @@ Win32 screen capture + Tesseract OCR and exports GOOD-format JSON. Windows-only 
 
 Branch `Modernization-preview`, not yet merged to `master`. All five scan types are
 controller-driven (plan §6c). Next: release `v2.0.0-alpha.2` (the published alpha errors at launch;
-fixed in `e5775f6`), then fix Materials/Dev-Items quantities after scrolling. Full order: plan §9.
+fixed in `e5775f6`), then make the update check handle prereleases. Full order: plan §9.

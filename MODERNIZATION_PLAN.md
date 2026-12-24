@@ -13,12 +13,12 @@
 | **0 — Foundation** | ✅ **complete** | SDK-style project, xUnit tests, CI. |
 | **1 — Efficiency** | ✅ **complete** | Accord removed, net8.0-windows retarget, Channels/async pipeline, right-sized parallelism, manequin hack killed, concurrency benchmark. §1.4 (System.Text.Json) deliberately deferred to Phase 2 — see §1.4. |
 | **2 — Architecture** | 🔄 **in progress** | §2.1 done: `IOcrService`, `LookupService`, `IImagePreprocessor`/`ImageProcessor`, and `TextNormalizer` all extracted from `GenshinProcesor` with real unit tests. §2.2 done: both stateful services fully constructor-injected into all 5 scrapers; `GenshinProcesor` static forwarding wrappers deleted; no DI container yet (hand-wired composition root). §2.3 done for scan logic: `IScanSettings` seam added, still backed by `Properties.Settings.Default` on purpose (see §2.3 for why). §2.4 investigated and deliberately deferred (remote/variable-shape data + a mutable field make it a real design problem, not a mechanical one). §2.5 done except character display: `ScanViewModel` now owns real observable state for counters, status/errors, gear, material/mora, and navigation image (six slices, unit-tested where possible). Character display stays on the static `UserInterface` bridge pending the scan-input revamp (§6c). |
-| **3 — UX** | 🔄 **in progress** | §3.0 (declutter/reorganize `MainForm`) substantially done — see §3.0 for the full slice history (GroupBoxes → tabbed layout → dedicated Advanced Settings dialog → flat/warm visual theme). §3.1 (live scan feedback) done. §3.2 (pre-flight validation) mostly done — resolution/aspect-ratio/keybind/game-running checks land before a scan starts; HDR/language detection deferred. §3.3 (OCR correction) covers item count (asked mid-scan) and weapon/artifact-set names (asked in a batch after the scan, commit `9124d44`); the mid-scan dialog now returns focus to the game and no longer lets Enter cancel the scan (`bc4f502`, live check pending). §3.4's DPI-awareness bullet done (landed as a side effect of the 4K windowed-capture bugfix); dark mode done (commit e9a60a2; the toggle moved into Settings in `ba20280`); remaining §3.4 polish (keyboard navigation, status/error surfaces) and §3.5 (onboarding) not started. §3.6 (installer/updater): installer script built but not shipped; in-app updating not started. §6b (Windows.Graphics.Capture) was implemented and tested against real usage, then **reverted** — see §6b for why. HDR/overlay support issues remain unresolved. |
+| **3 — UX** | 🔄 **in progress** | §3.0 (declutter/reorganize `MainForm`) substantially done — see §3.0 for the full slice history (GroupBoxes → tabbed layout → dedicated Advanced Settings dialog → flat/warm visual theme). §3.1 (live scan feedback) done. §3.2 (pre-flight validation) mostly done — resolution/aspect-ratio/keybind/game-running checks land before a scan starts; HDR/language detection deferred. §3.3 (OCR correction) covers item count (asked mid-scan) and weapon/artifact-set names (asked in a batch after the scan, commit `9124d44`); the mid-scan dialog now returns focus to the game and no longer lets Enter cancel the scan (`bc4f502`, confirmed live 2026-12-23). §3.4's DPI-awareness bullet done (landed as a side effect of the 4K windowed-capture bugfix); dark mode done (commit e9a60a2; the toggle moved into Settings in `ba20280`); remaining §3.4 polish (keyboard navigation, status/error surfaces) and §3.5 (onboarding) not started. §3.6 (installer/updater): installer script built but not shipped; in-app updating not started. §6b (Windows.Graphics.Capture) was implemented and tested against real usage, then **reverted** — see §6b for why. HDR/overlay support issues remain unresolved. |
 | **Scan input revamp** | ✅ **all five scan types (Weapons, Artifacts, Materials, Character Development Items, Character) controller-driven and live-verified; mouse-based scan code fully removed** | Keyboard-only ruled out; controller input confirmed viable. All five scrapers now go through `GameController`-driven navigation, wired into `GatherData` as a full replacement (no opt-in toggle, per the original decision) — the old mouse-based `ScanWeapons`/`ScanArtifacts`/etc. methods were deleted (commit `33d5e3e`) once each controller path proved out live. Weapons: sort-by-level/quality with early-stop, gated behind confirming the sort actually applied (fixed live 2026-07-05) rather than trusting it blindly. Artifacts: sanctify-shift, sort-by-obtained toggle, filter-reset all working; no sort-MODE (Level/Quality/Type) selection yet, so filtering never early-stops (correct, just slower on aggressive filters). Materials/Character Dev Items: quantity read via precomputed grid-cell percentages (not blob detection) with per-tab scroll-drift constants, live-verified working. Character: full Attributes→Constellations→Talents pipeline, batched by sub-tab across the roster, gap-aware roster walking, Rarity field added to the character DB, Traveler's per-element `ConstellationOrder` preserved across DB updates. **Known remaining gaps:** Materials/Dev-Items quantity position after scrolling (redesign planned, not built); weapon locked-status detection is built (`f9dac4b`) but has no recorded live check; artifact sort-mode selection not ported. See §6c. |
 
 **Runtime:** the app now targets **`net8.0-windows7.0`** (was net472 through Phase 0; bumped from bare `net8.0-windows` after live testing surfaced 670+ spurious CA1416 warnings — see below). Single-file self-contained publish verified working. OCR worker pipeline runs on `System.Threading.Channels` + `Task`s instead of a hand-rolled locking queue + polling `Thread`s.
 
-**Test/CI status:** 155 tests green (net8.0, 2026-12-23), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
+**Test/CI status:** 177 tests green (net8.0, 2026-12-23), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
 
 **Standing gap:** live smoke-testing during Phase 2 (2026-07-01) surfaced two real bugs missed by build/test verification alone — a pre-existing `NullReferenceException` in `GetPageOfItems` when page-item detection exhausts its retries with `LogScreenshots` enabled, and a cancel-latency regression (same method's retry loop had no `CancelRequested` check, so Stop couldn't interrupt it — previously masked by the crash). Both fixed and verified live. A full scan was also run live after the `IScanProgressReporter` seam (§2.5's first slice) landed, confirming progress display, error reporting, and cancel all still behave identically now that scan logic goes through the injected interface instead of the static `UserInterface` directly. This is a reminder that build+test-green doesn't substitute for live verification on a scan-heavy, UI-automation-driven app like this one; keep testing live where practical as Phase 2 continues.
 
@@ -737,7 +737,8 @@ access to the running app in this environment — the user pasted screenshots ea
   - Done, live-verified by the user (2026-12-23): launching from the last page (`8cfa194`) and
     scanning in the packaged build (`1a1ab1a`).
   - When a copy is already installed, setup offers update/repair or uninstall (added 2026-12-23).
-    Updating worked on the user's PC. LIVE-VERIFY NEEDED: repair, uninstall and cancel.
+    Updating, and uninstalling then reinstalling, worked on the user's PC. LIVE-VERIFY NEEDED:
+    repair and cancel.
   - Setup bundles the ViGEmBus driver and Visual C++ runtime and offers whichever is missing (added
     2026-12-23). LIVE-VERIFY NEEDED on a PC without them. Uninstalling the app leaves both in place,
     since other programs may use them. The portable zip still needs them installed by hand.
@@ -1112,25 +1113,11 @@ actually running it against the game:
   detection is built (`f9dac4b`) but has no recorded live check; artifact sort-MODE
   (Level/Quality/Type) selection is not built. (The constellation/talent mouse fallback once listed
   here is gone: `CharacterScraper` now uses controller input only.)
-- **PLANNED (2026-07-07): rework Materials/Dev-Items quantity position — split unscrolled vs.
-  scrolled scanning.** The current model computes each post-scroll row's quantity Y as
-  `QuantityPostScrollY + scrollsPast × driftPerScrollRow` with a *constant* per-tab drift rate
-  (`MaterialScraper.GetQuantityRegion`). Confirmed by the user (2026-07-07) this is wrong: the shift
-  of the last row depends on the **number of items on the page** — Genshin's scroll is proportional
-  to total content (a longer list scrolls a smaller fraction per row-advance), and it's non-linear
-  near the end where the grid bottoms out. No single drift constant can fit every inventory, and
-  controller mode has no material item-count readout to parameterize it. **Planned approach (per
-  user):** keep two phases within the controller scan —
-  1. **Unscrolled portion:** grid-scan the visible page with the existing fixed per-row positions
-     (rows 0..`RowsVisiblePreScroll`-1), which already work and don't depend on total count.
-  2. **Scrolled portion:** once scrolling begins, stop modeling per-row drift; instead only
-     grid-scan **around the last row** — i.e. treat the newly-revealed bottom row as the scan target
-     each advance, reading its quantity from a position anchored to that last visible row rather than
-     an accumulated drift from the top. This sidesteps the total-count dependence entirely (the last
-     row's on-screen band is stable regardless of how many items precede it).
-  Not built yet. `FullInventory_PostScroll_*.png` (already saved once per scan) is the reference for
-  measuring the last-row band. Supersedes the `quantityDriftPerScrollRow*` constants, which should be
-  removed once this lands.
+- **Materials/Dev-Items quantity position — ✅ done (`91ddae2`, 2026-12-23).** Each row's number strip
+  is searched for around the estimate, and only a full-height strip is accepted. Quantities are read by
+  text color and need two matching reads. Two live scans matched on all 649 counts. Not yet seen live:
+  a list that stops well above the estimate, which is what broke an earlier scan. The
+  `quantityDriftPerScrollRow*` constants now only set where the search starts.
 
 ---
 
@@ -1182,37 +1169,36 @@ done, and Phase 3 is in progress. The order below is a suggestion, not a decisio
 
 1. **Release `v2.0.0-alpha.2`.** The published `v2.0.0-alpha` shows an error at launch; fixed in
    `e5775f6`. Tag only on the user's word. Before tagging:
-   - Two character scans in a row that match, on a build with `481c7b5`.
-   - One full scan with weapons, artifacts and items: the game gets focus back after the item-count
-     dialog (`bc4f502`), the status text fits (`9cbeb2d`), and the Traveler gets no fake Dull Blade
-     (`5684d4a`).
-   - Installer: Repair, Uninstall and Cancel (§3.6). Updating over an older version worked on the
-     user's PC.
-   - Finish the release notes.
+   - Done, confirmed live 2026-12-23: two matching full scans of characters, weapons and artifacts; two
+     matching Dev Items and Materials scans; the game gets focus back after the item-count dialog
+     (`bc4f502`); no fake Dull Blade on the Traveler (`5684d4a`); updating, uninstalling and
+     reinstalling.
+   - Check that the status text fits (`9cbeb2d`), and the installer's Repair and Cancel (§3.6).
    - Refresh `InventoryKamera/inventorylists/` (now 7.3.0) if newer game data is out.
-2. **Fix Materials/Dev-Items quantities after scrolling** — see §6c's PLANNED entry. Wrong counts can
-   reach exports without a warning. Try the text-color filter from `481c7b5` here first; untested.
-3. **Prerelease-aware update check** (§3.6): alpha users aren't told about newer alphas or the final
+2. **Prerelease-aware update check** (§3.6): alpha users aren't told about newer alphas or the final
    2.0.0. Small, and separate from the rest of the updater.
-4. **First-time setup** (§3.5): the small version, planned for after alpha.2 (user decision,
+3. **First-time setup** (§3.5): the small version, planned for after alpha.2 (user decision,
    2026-12-23).
-5. **Faster character scan.** A scan before `481c7b5` took 226s for 106 characters. Most of the
-   time to save is in name retries and constellation checks.
-6. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.
-7. **In-app updater** (§3.6): download and run the new installer.
-8. **Artifact sort-mode selection** (§6c), so artifact filters can stop a scan early.
-9. **Full setup wizard** (§3.5) and keyboard navigation (§3.4).
-10. **Merge to `master` and release 2.0.0.** Item 3 has to ship in an alpha first, or its users won't
-    be notified.
+4. **Faster character scan.** Now about 148s for 106 characters, down from 226s. Most of the time left
+   to save is probably in constellation checks.
+5. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.
+6. **In-app updater** (§3.6): download and run the new installer.
+7. **Artifact sort-mode selection** (§6c), so artifact filters can stop a scan early.
+8. **Full setup wizard** (§3.5) and keyboard navigation (§3.4).
+9. **Merge to `master` and release 2.0.0.** Item 2 has to ship in an alpha first, or its users won't
+   be notified.
 
-Character scan fixes made 2026-12-23:
+Scan fixes made 2026-12-23:
 - Skipped characters are revisited, and a stale screen no longer drops the next one (`a4ba238`,
   `966f9c0`).
 - Impossible levels are rejected (`5684d4a`).
 - Ayaka's and Sandrone's constellation talent order is corrected, in the list and its builder
   (`d710c2a`). Ayaka's export is confirmed; a full game data update with the new builder isn't.
-- Talents and constellations are read by text color, because background sparkles corrupted the OCR
-  (`481c7b5`). Saved talent crops went from 84 to 105 of 106 correct. LIVE-VERIFY NEEDED.
+- Talents, constellations and names are read by text color, because background sparkles corrupted the
+  OCR (`481c7b5`, `2534b47`). Confirmed live.
+- Item scans wait when the next item hasn't appeared yet (`b236a74`). No weapon or artifact scan has
+  needed the wait since, so it is unproven live.
+- Material counts are fixed (`91ddae2`, §6c).
 
 Unscheduled:
 - **Code signing:** removes the installer's "unknown publisher" warning. SignPath has a free program
