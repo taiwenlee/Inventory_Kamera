@@ -181,6 +181,9 @@ namespace InventoryKamera
 		internal static string FindClosestCharacterName(string name, int minConfidence = 90) =>
 			TextNormalizer.FindClosestCharacterName(name, Characters, minConfidence);
 
+		internal static string FindContainedCharacterName(string text, string element) =>
+			TextNormalizer.FindContainedCharacterName(text, element, Characters);
+
 		internal static string FindClosestDevelopmentName(string name, int minConfidence = 90) =>
 			TextNormalizer.FindClosestDevelopmentName(name, DevItems, Materials, minConfidence);
 

@@ -702,11 +702,19 @@ namespace InventoryKamera
 			{
 				using (Bitmap bm = Navigation.CaptureRegion(region))
 				{
-					Bitmap n = imagePreprocessor.ConvertToGrayscale(bm);
-					imagePreprocessor.SetThreshold(110, ref n);
-					imagePreprocessor.SetInvert(ref n);
+					Bitmap n;
+					if (attempts < 14)
+					{
+						n = GenshinProcesor.IsolateColors(bm, 40, NameTextColor);
+					}
+					else
+					{
+						n = imagePreprocessor.ConvertToGrayscale(bm);
+						imagePreprocessor.SetThreshold(110, ref n);
+						imagePreprocessor.SetInvert(ref n);
+						n = GenshinProcesor.ResizeImage(n, n.Width * 2, n.Height * 2);
+					}
 
-					n = GenshinProcesor.ResizeImage(n, n.Width * 2, n.Height * 2);
 					string block = ocrService.AnalyzeText(n, Tesseract.PageSegMode.Auto).ToLower().Trim();
 					string line = ocrService.AnalyzeText(n, Tesseract.PageSegMode.SingleLine).ToLower().Trim();
 
@@ -735,7 +743,9 @@ namespace InventoryKamera
 						// Find character based on the leftover first-line text (if any) plus the
 						// string after /. Long name characters might search by their last name only
 						// but it'll still work in the non-wrapped case (namePart1 stays empty).
-						name = GenshinProcesor.FindClosestCharacterName(Regex.Replace(namePart1 + split[1], @"[\W]", string.Empty));
+						string nameText = Regex.Replace(namePart1 + split[1], @"[\W]", string.Empty);
+						name = GenshinProcesor.FindClosestCharacterName(nameText);
+						if (string.IsNullOrWhiteSpace(name)) name = GenshinProcesor.FindContainedCharacterName(nameText, element);
 
 						if (!GenshinProcesor.CharacterMatchesElement(name, element)) { name = ""; element = ""; }
                     }
@@ -912,6 +922,7 @@ namespace InventoryKamera
 			return false;
 		}
 
+		private static readonly Color NameTextColor = Color.FromArgb(211, 188, 142);
 		private static readonly Color ActivatedTextColor = Color.FromArgb(255, 204, 50);
 		private static readonly Color TalentLevelColor = Color.FromArgb(236, 229, 216);
 		private static readonly Color BoostedTalentLevelColor = Color.FromArgb(56, 252, 252);

@@ -76,6 +76,21 @@ namespace InventoryKamera
             return FindClosestInDict(source: name, targets: temp, minConfidence: minConfidence);
         }
 
+        internal static string FindContainedCharacterName(string text, string element, Dictionary<string, JObject> characters)
+        {
+            if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(element)) return "";
+
+            var matches = characters.Where(character =>
+            {
+                string name = (string)character.Value["CustomName"] ?? character.Key;
+                return name.Length * 3 >= text.Length * 2
+                    && text.Contains(name, StringComparison.OrdinalIgnoreCase)
+                    && character.Value["Element"].Values<string>().Contains(element, StringComparer.OrdinalIgnoreCase);
+            }).Take(2).ToList();
+
+            return matches.Count == 1 ? (string)matches[0].Value["GOOD"] : "";
+        }
+
         internal static string FindClosestDevelopmentName(string name, Dictionary<string, string> devItems, Dictionary<string, string> materials, int minConfidence = 90)
         {
             string value = FindClosestInDict(source: name, targets: devItems, minConfidence: minConfidence);

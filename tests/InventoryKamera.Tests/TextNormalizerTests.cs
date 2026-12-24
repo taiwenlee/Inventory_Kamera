@@ -70,6 +70,37 @@ namespace InventoryKamera.Tests
             Assert.Equal("Diluc", TextNormalizer.FindClosestCharacterName("MyDiluc", characters));
         }
 
+        [Theory]
+        [InlineData("aventi", "anemo", "Venti")]
+        [InlineData("aventi", "pyro", "")]
+        [InlineData("jeanventi", "anemo", "")]
+        [InlineData("danica", "electro", "")]
+        [InlineData("", "anemo", "")]
+        [InlineData("aventi", "", "")]
+        public void FindContainedCharacterName_NeedsOneClearMatchOfTheSameElement(string text, string element, string expected)
+        {
+            var characters = new Dictionary<string, JObject>
+            {
+                ["venti"] = new JObject { ["GOOD"] = "Venti", ["Element"] = new JArray("anemo") },
+                ["jean"] = new JObject { ["GOOD"] = "Jean", ["Element"] = new JArray("anemo") },
+                ["manequin1"] = new JObject { ["GOOD"] = "Manequin1", ["CustomName"] = "ani", ["Element"] = new JArray("anemo", "electro") },
+            };
+
+            Assert.Equal(expected, TextNormalizer.FindContainedCharacterName(text, element, characters));
+        }
+
+        [Fact]
+        public void FindContainedCharacterName_RejectsTwoPossibleNames()
+        {
+            var characters = new Dictionary<string, JObject>
+            {
+                ["venti"] = new JObject { ["GOOD"] = "Venti", ["Element"] = new JArray("anemo") },
+                ["manequin1"] = new JObject { ["GOOD"] = "Manequin1", ["CustomName"] = "Vent", ["Element"] = new JArray("anemo") },
+            };
+
+            Assert.Equal("", TextNormalizer.FindContainedCharacterName("aventi", "anemo", characters));
+        }
+
         [Fact]
         public void FindClosestSetName_MatchesExactKey()
         {
