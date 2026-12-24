@@ -172,14 +172,12 @@ namespace InventoryKamera
 				string name = null, element = null;
 				string rawRead = ScanNameAndElement(ref name, ref element);
 
-				// Same name as the previous slot: the game hasn't redrawn yet.
 				for (int wait = 0; wait < 10 && !string.IsNullOrWhiteSpace(name) && name == previousName; wait++)
 				{
 					Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
 					rawRead = ScanNameAndElement(ref name, ref element);
 				}
 
-				// Still unchanged: the tap was lost, so repeat it without counting it.
 				if (!string.IsNullOrWhiteSpace(name) && name == previousName && repeatedTaps < 2 && !GameScanner.CancelRequested)
 				{
 					Logger.Warn("Still on {0} after moving to the next character; trying again.", name);
@@ -454,7 +452,6 @@ namespace InventoryKamera
 			return skipped;
 		}
 
-		/// <summary>Revisits skipped characters once and returns the indexes that still failed.</summary>
 		private List<int> RetrySkipped(GameController controller, List<Character> characters, List<int> positions, int lap,
 			int startIndex, bool returnToFirst, List<int> skipped, Func<Character, bool> scanCharacter)
 		{
@@ -482,9 +479,6 @@ namespace InventoryKamera
 			return failed;
 		}
 
-		/// <summary>
-		/// Shortest way around the roster (negative = left); <paramref name="lap"/> 0 means don't wrap.
-		/// </summary>
 		internal static int SignedTaps(int from, int to, int lap)
 		{
 			int taps = to - from;
@@ -978,44 +972,41 @@ namespace InventoryKamera
 			return constellation;
 		}
 
-		/// <summary>
-		/// Reads the currently-focused constellation node's unlock state, retrying up to 6 times
-		/// (re-capturing a fresh screenshot each time, not just re-OCRing the same bitmap -- a miss is
-		/// more likely the node-move animation not having settled yet than a deterministic misread) --
-		/// see <see cref="ScanConstellations"/>'s doc comment history for why. Reads via
-		/// OCR for the literal word "Activated" (a locked constellation instead prompts "Activate").
-		/// Preprocessing is gamma+invert+grayscale (2026-07-05): a live screenshot showed "Activated"
-		/// as bold orange/gold text on a blue-green gradient background, the same pattern that broke
-		/// contrast-based preprocessing for the weapon card nameplate (see
-		/// WeaponScraper/ScanMainCharacterName's doc comments); gamma correction is the proven fix for
-		/// that exact text/background combination in this codebase. Shared by
-		/// <see cref="ScanConstellations"/> and <see cref="ScanConstellationsGreedy"/>.
-		/// </summary>
 		private bool ReadConstellationActivated(Rectangle activatedRegion)
 		{
-			int lockedReads = 0;
-			for (int readAttempt = 0; readAttempt < 6; readAttempt++)
+			const int attempts = 4;
+			for (int readAttempt = 1; readAttempt <= attempts; readAttempt++)
 			{
-				if (readAttempt > 0) Navigation.SystemWait(200f);
+				if (readAttempt > 1) Navigation.SystemWait(200f);
 
 				Bitmap bm = Navigation.CaptureRegion(activatedRegion);
-				GenshinProcesor.SetGamma(0.2, 0.2, 0.2, ref bm);
-				imagePreprocessor.SetInvert(ref bm);
-				Bitmap n = imagePreprocessor.ConvertToGrayscale(bm);
+				Bitmap n;
+				if (readAttempt < attempts)
+				{
+					n = GenshinProcesor.IsolateColors(bm, 120, ActivatedTextColor);
+				}
+				else
+				{
+					GenshinProcesor.SetGamma(0.2, 0.2, 0.2, ref bm);
+					imagePreprocessor.SetInvert(ref bm);
+					n = imagePreprocessor.ConvertToGrayscale(bm);
+				}
 
 				string text = ocrService.AnalyzeText(n, Tesseract.PageSegMode.SingleBlock).Trim().ToLower();
-				bool activated = text.Contains("activated");
 
 				n.Dispose();
 				bm.Dispose();
 
-				if (activated) return true;
+				if (text.Contains("tivated")) return true;
 
-				Logger.Debug("Constellation not read as activated (attempt {0}/6): \"{1}\"", readAttempt + 1, text);
-				if (text.Contains("activate") && ++lockedReads == 2) return false;
+				Logger.Debug("Constellation not read as activated (attempt {0}/{1}): \"{2}\"", readAttempt, attempts, text);
 			}
 			return false;
 		}
+
+		private static readonly Color ActivatedTextColor = Color.FromArgb(255, 204, 50);
+		private static readonly Color TalentLevelColor = Color.FromArgb(236, 229, 216);
+		private static readonly Color BoostedTalentLevelColor = Color.FromArgb(56, 252, 252);
 
 		/// <summary>
 		/// Greedy variant of <see cref="ScanConstellations"/>: instead of walking C1 to
@@ -1132,10 +1123,18 @@ namespace InventoryKamera
 			while (attempt < 20) // reduced from 50 per user (2026-07-05), matching ScanNameAndElement/ScanLevel's cap
 			{
 				Bitmap bm = Navigation.CaptureRegion(region);
-				Bitmap resized = GenshinProcesor.ResizeImage(bm, bm.Width * 2, bm.Height * 2);
-				Bitmap n = imagePreprocessor.ConvertToGrayscale(resized);
-				imagePreprocessor.SetContrast(60, ref n);
-				imagePreprocessor.SetInvert(ref n);
+				Bitmap n;
+				if (attempt < 14)
+				{
+					n = GenshinProcesor.IsolateColors(bm, 40, TalentLevelColor, BoostedTalentLevelColor);
+				}
+				else
+				{
+					using (Bitmap resized = GenshinProcesor.ResizeImage(bm, bm.Width * 2, bm.Height * 2))
+						n = imagePreprocessor.ConvertToGrayscale(resized);
+					imagePreprocessor.SetContrast(60, ref n);
+					imagePreprocessor.SetInvert(ref n);
+				}
 
 				var lines = ocrService.AnalyzeText(n, Tesseract.PageSegMode.SingleBlock).Trim().Split('\n');
 

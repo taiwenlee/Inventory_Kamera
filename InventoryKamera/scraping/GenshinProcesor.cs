@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using System.Runtime.InteropServices;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -190,6 +191,34 @@ namespace InventoryKamera
 
 
         #region Image Operations
+
+        internal static Bitmap IsolateColors(Bitmap source, int tolerance, params Color[] colors)
+        {
+            var result = source.Clone(new Rectangle(0, 0, source.Width, source.Height), PixelFormat.Format24bppRgb);
+            var data = result.LockBits(new Rectangle(0, 0, result.Width, result.Height), ImageLockMode.ReadWrite, result.PixelFormat);
+            var pixels = new byte[data.Stride * data.Height];
+            Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+
+            for (int y = 0; y < data.Height; y++)
+            {
+                for (int x = 0; x < data.Width; x++)
+                {
+                    int i = y * data.Stride + x * 3;
+                    int distance = 255;
+                    foreach (Color color in colors)
+                    {
+                        int channelDistance = Math.Max(Math.Abs(pixels[i] - color.B),
+                            Math.Max(Math.Abs(pixels[i + 1] - color.G), Math.Abs(pixels[i + 2] - color.R)));
+                        distance = Math.Min(distance, channelDistance);
+                    }
+                    pixels[i] = pixels[i + 1] = pixels[i + 2] = (byte)Math.Min(255, distance * 255 / tolerance);
+                }
+            }
+
+            Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
+            result.UnlockBits(data);
+            return result;
+        }
 
         internal static Bitmap ResizeImage(System.Drawing.Image image, int width, int height)
 		{
