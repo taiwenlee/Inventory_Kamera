@@ -878,21 +878,15 @@ namespace InventoryKamera
 				string text = ocrService.AnalyzeText(n).Trim();
 				Logger.Debug("Scanned character level as {0}", text);
 
-				text = Regex.Replace(text, @"(?![0-9/]).", string.Empty);
-				Logger.Debug("Filtered scanned text to {0}", text);
-				if (text.Contains("/"))
+				if (TryParseLevel(text, out int level, out int maxLevel))
 				{
-					var values = text.Split('/');
-                    if (int.TryParse(values[0], out int level) && int.TryParse(values[1], out int maxLevel))
-                    {
-                        maxLevel = (int)Math.Round(maxLevel / 10.0, MidpointRounding.AwayFromZero) * 10;
-                        ascended = 20 <= level && level < maxLevel;
-                        progressReporter.SetCharacter_Level(bm, level, maxLevel);
-                        n.Dispose();
-                        bm.Dispose();
-                        Logger.Debug("Parsed character level as {0}", level);
-                        return level;
-                    }
+					maxLevel = (int)Math.Round(maxLevel / 10.0, MidpointRounding.AwayFromZero) * 10;
+					ascended = 20 <= level && level < maxLevel;
+					progressReporter.SetCharacter_Level(bm, level, maxLevel);
+					n.Dispose();
+					bm.Dispose();
+					Logger.Debug("Parsed character level as {0}", level);
+					return level;
 				}
 				Logger.Debug("Failed to parse character level and ascension from {0} (text), retrying", text);
 
@@ -904,6 +898,23 @@ namespace InventoryKamera
 			} while (attempt < 20); // reduced from 50 per user (2026-07-05), matching ScanNameAndElement's cap
 
 			return -1;
+		}
+
+		private static readonly int[] LevelCaps = { 20, 40, 50, 60, 70, 80, 90, 95, 100 };
+
+		internal static bool TryParseLevel(string text, out int level, out int maxLevel)
+		{
+			level = maxLevel = 0;
+			var match = Regex.Match(text, @"(?<!\w)(\d{1,3})\W*/\W*(\d{1,3})(?!\w)");
+			if (!match.Success) return false;
+
+			level = int.Parse(match.Groups[1].Value);
+			maxLevel = int.Parse(match.Groups[2].Value);
+
+			int cap = Array.IndexOf(LevelCaps, maxLevel);
+			if (cap < 0) return false;
+			int minLevel = cap == 0 ? 1 : Math.Min(90, LevelCaps[cap - 1]);
+			return minLevel <= level && level <= maxLevel;
 		}
 
 		/// <summary>

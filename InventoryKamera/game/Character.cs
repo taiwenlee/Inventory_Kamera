@@ -24,6 +24,8 @@ namespace InventoryKamera
             }
         }
 
+        internal string LocationKey => _nameKey;
+
         /// <summary>
         /// NameGOOD can't be compared directly: it adds the Traveler's element, the screen doesn't.
         /// </summary>

@@ -604,7 +604,7 @@ namespace InventoryKamera
 			{
 				foreach (Character character in Characters)
 				{
-					if (artifact.EquippedCharacter == character.NameGOOD)
+					if (artifact.EquippedCharacter == character.LocationKey)
 					{
 						character.AssignArtifact(artifact); // Do we even need to do this?
 						Logger.Debug("Assigned {0} to {1}", artifact.GearSlot, character.NameGOOD);
@@ -620,7 +620,7 @@ namespace InventoryKamera
 			{
 				foreach (Weapon weapon in equippedWeapons)
 				{
-					if (weapon.EquippedCharacter == character.NameGOOD)
+					if (weapon.EquippedCharacter == character.LocationKey)
 					{
 						character.AssignWeapon(weapon);
 						Logger.Debug("Assigned {0} to {1}", weapon.Name, character.NameGOOD);
@@ -629,7 +629,7 @@ namespace InventoryKamera
 				}
 				if (character.Weapon is null)
 				{
-					Inventory.Add(new Weapon(character.WeaponType, character.NameGOOD));
+					Inventory.Add(new Weapon(character.WeaponType, character.LocationKey));
 					Logger.Info("Default weapon assigned to {0}", character.NameGOOD);
 				}
 			}
