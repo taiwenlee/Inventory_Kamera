@@ -79,6 +79,8 @@ namespace InventoryKamera
                 return;
             }
 
+            weaponImages[3] = WaitForLockIcon(locked, 5, GetLockedBitmap);
+
             Logger.Info("Weapon scan #{0}: queued for cataloguing.", id);
             GameScanner.workerChannel.Writer.TryWrite(new OCRImageCollection(weaponImages, "weapon", id));
         }
@@ -304,9 +306,7 @@ namespace InventoryKamera
 				bool b_equipped = GenshinProcesor.CompareColors(equippedColor, equippedStatus);
 
 				// Check for lock color
-				Color lockedColor = Color.FromArgb(255, 70, 80, 100); // Dark area around red lock
-				Color lockStatus = bm[w_lock].GetPixel(5, 5);
-				locked = GenshinProcesor.CompareColors(lockedColor, lockStatus);
+				locked = IsLocked(bm[w_lock], 5);
 
 				List<Task> tasks = new List<Task>();
 

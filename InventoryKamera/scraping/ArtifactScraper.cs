@@ -236,9 +236,7 @@ namespace InventoryKamera
                 using (var lockedBitmap = GetLockedBitmap(card, sanctified))
                 {
                     SaveDebugScreenshot(lockedBitmap, "SelectedArtifactDetailsLocked");
-                    Color lockedColor = Color.FromArgb(255, 70, 80, 100);
-                    Color lockStatus = lockedBitmap.GetPixel(10, 10);
-                    locked = GenshinProcesor.CompareColors(lockedColor, lockStatus);
+                    locked = IsLocked(lockedBitmap, 10);
                 }
 
                 return (setName, gearSlot, mainStat, level, sanctified, equipped, locked, subStatsSummary);
@@ -300,6 +298,8 @@ namespace InventoryKamera
                 artifactImages.ForEach(i => i.Dispose());
                 return;
             }
+
+            artifactImages[6] = WaitForLockIcon(locked, 10, nextCard => GetLockedBitmap(nextCard, sanctified));
 
             Logger.Info("Artifact scan #{0}: queued for cataloguing (sanctified={1}).", id, sanctified);
             GameScanner.workerChannel.Writer.TryWrite(new OCRImageCollection(artifactImages, "artifact", id));
@@ -393,9 +393,7 @@ namespace InventoryKamera
 				bool b_equipped = GenshinProcesor.CompareColors(equippedColor, equippedStatus);
 
 				// Check for lock color
-				Color lockedColor = Color.FromArgb(255, 70, 80, 100); // Dark area around red lock
-				Color lockStatus = bm[a_lock].GetPixel(10, 10);
-				_lock = GenshinProcesor.CompareColors(lockedColor, lockStatus);
+				_lock = IsLocked(bm[a_lock], 10);
 
 				// Improved Scanning using multi threading
 				List<Task> tasks = new List<Task>();

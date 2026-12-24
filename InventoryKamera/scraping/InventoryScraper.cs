@@ -301,6 +301,52 @@ namespace InventoryKamera
             }
         }
 
+        private static readonly Color LockedColor = Color.FromArgb(255, 70, 80, 100);
+        private byte[] unlockedIcon;
+
+        internal static bool IsLocked(Bitmap icon, int sampleOffset) =>
+            GenshinProcesor.CompareColors(LockedColor, icon.GetPixel(sampleOffset, sampleOffset));
+
+        internal Bitmap WaitForLockIcon(Bitmap icon, int sampleOffset, Func<Bitmap, Bitmap> cropIcon) =>
+            WaitForLockIcon(icon, sampleOffset, ref unlockedIcon, () =>
+            {
+                System.Threading.Thread.Sleep(30);
+                using (Bitmap card = GetItemCard()) return cropIcon(card);
+            });
+
+        internal static Bitmap WaitForLockIcon(Bitmap icon, int sampleOffset, ref byte[] unlockedIcon, Func<Bitmap> captureNext)
+        {
+            const int maxReads = 12;
+
+            byte[] sample = SampleCard(icon);
+            if (IsLocked(icon, sampleOffset) || IsSameCard(unlockedIcon, sample, channelTolerance: 8)) return icon;
+
+            int reads = 0;
+            bool settled = false;
+            while (!settled && reads < maxReads)
+            {
+                Bitmap next = captureNext();
+                byte[] nextSample = SampleCard(next);
+                reads++;
+
+                bool unchanged = IsSameCard(sample, nextSample, channelTolerance: 3);
+                icon.Dispose();
+                icon = next;
+                sample = nextSample;
+
+                if (IsLocked(icon, sampleOffset)) settled = true;
+                else if (unchanged)
+                {
+                    unlockedIcon = sample;
+                    settled = true;
+                }
+            }
+
+            Logger.Debug("Lock icon was still changing; read it {0} more time(s) (locked={1}, settled={2}).",
+                reads, IsLocked(icon, sampleOffset), settled);
+            return icon;
+        }
+
         internal static byte[] SampleCard(Bitmap card)
         {
             const int step = 2;
@@ -332,11 +378,10 @@ namespace InventoryKamera
             }
         }
 
-        internal static bool IsSameCard(byte[] previous, byte[] current)
+        internal static bool IsSameCard(byte[] previous, byte[] current, int channelTolerance = 24)
         {
             if (previous == null || previous.Length != current.Length) return false;
 
-            const int channelTolerance = 24;
             int allowedDifferences = current.Length / 3 / 10000;
             int differences = 0;
 
