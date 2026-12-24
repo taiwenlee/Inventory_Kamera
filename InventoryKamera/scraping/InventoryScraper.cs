@@ -277,6 +277,81 @@ namespace InventoryKamera
             "Gadget", "Quest", "Precious Items", "Furnishings",
         };
 
+        internal Bitmap GetNextItemCard(ref byte[] previousSample)
+        {
+            const int maxWaits = 5;
+            const int waitMs = 50;
+
+            for (int waits = 0; ; waits++)
+            {
+                Bitmap card = GetItemCard();
+                byte[] sample = SampleCard(card);
+
+                if (!IsSameCard(previousSample, sample) || waits == maxWaits)
+                {
+                    if (waits > 0)
+                        Logger.Debug("Item card matched the previous one; waited {0}ms ({1}).", waits * waitMs,
+                            waits == maxWaits ? "unchanged" : "changed");
+                    previousSample = sample;
+                    return card;
+                }
+
+                card.Dispose();
+                System.Threading.Thread.Sleep(waitMs);
+            }
+        }
+
+        internal static byte[] SampleCard(Bitmap card)
+        {
+            const int step = 2;
+            var data = card.LockBits(new Rectangle(0, 0, card.Width, card.Height),
+                System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            try
+            {
+                int columns = (data.Width + step - 1) / step;
+                int rows = (data.Height + step - 1) / step;
+                var sample = new byte[columns * rows * 3];
+                var row = new byte[data.Width * 3];
+                int next = 0;
+
+                for (int y = 0; y < data.Height; y += step)
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(data.Scan0 + y * data.Stride, row, 0, row.Length);
+                    for (int x = 0; x < row.Length; x += step * 3)
+                    {
+                        sample[next++] = row[x];
+                        sample[next++] = row[x + 1];
+                        sample[next++] = row[x + 2];
+                    }
+                }
+                return sample;
+            }
+            finally
+            {
+                card.UnlockBits(data);
+            }
+        }
+
+        internal static bool IsSameCard(byte[] previous, byte[] current)
+        {
+            if (previous == null || previous.Length != current.Length) return false;
+
+            const int channelTolerance = 24;
+            int allowedDifferences = current.Length / 3 / 10000;
+            int differences = 0;
+
+            for (int i = 0; i < current.Length; i += 3)
+            {
+                if (Math.Abs(previous[i] - current[i]) > channelTolerance ||
+                    Math.Abs(previous[i + 1] - current[i + 1]) > channelTolerance ||
+                    Math.Abs(previous[i + 2] - current[i + 2]) > channelTolerance)
+                {
+                    if (++differences > allowedDifferences) return false;
+                }
+            }
+            return true;
+        }
+
         internal Bitmap GetItemCard()
         {
             return Navigation.CaptureRegion(

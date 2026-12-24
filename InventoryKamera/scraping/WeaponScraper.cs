@@ -215,6 +215,7 @@ namespace InventoryKamera
             int weaponCount = count == 0 ? ScanItemCount() : count;
             progressReporter.SetWeapon_Max(weaponCount);
 
+            byte[] previousCard = null;
             int scanned = 0;
 
             while (scanned < weaponCount && !GameScanner.CancelRequested && !StopScanning)
@@ -225,7 +226,7 @@ namespace InventoryKamera
                 // which either gets disposed immediately (filtered out) or flows into the worker
                 // channel for async cataloguing/disposal, matching QueueScan's mouse-path pattern.
                 // Disposing it here would race the worker thread.
-                Bitmap card = GetItemCard();
+                Bitmap card = GetNextItemCard(ref previousCard);
                 QueueScan(card, scanned);
                 scanned++;
 

@@ -336,6 +336,7 @@ namespace InventoryKamera
 
             progressReporter.SetArtifact_Max(artifactCount);
 
+            byte[] previousCard = null;
             int scanned = 0;
 
             while (scanned < artifactCount && !GameScanner.CancelRequested && !StopScanning)
@@ -346,7 +347,7 @@ namespace InventoryKamera
                 // artifactImages, which either gets disposed immediately (filtered out) or flows
                 // into the worker channel for async cataloguing/disposal, matching QueueScan's
                 // mouse-path pattern. Disposing it here would race the worker thread.
-                Bitmap card = GetItemCard();
+                Bitmap card = GetNextItemCard(ref previousCard);
                 QueueScan(card, scanned);
                 scanned++;
 

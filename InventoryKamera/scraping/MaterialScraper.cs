@@ -359,6 +359,7 @@ namespace InventoryKamera
 				}
 			}
 
+			byte[] previousCard = null;
 			int scanned = 0;
 			int column = 0;
 			int globalRow = 0;
@@ -387,7 +388,7 @@ namespace InventoryKamera
 					}
 				}
 
-				using (Bitmap card = GetItemCard())
+				using (Bitmap card = GetNextItemCard(ref previousCard))
 				using (Bitmap nameBitmap = GetItemNameBitmap(card))
 				{
 					string name = ScanMaterialName(nameBitmap);
