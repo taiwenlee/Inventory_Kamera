@@ -1,9 +1,9 @@
 namespace InventoryKamera
 {
     /// <summary>
-    /// The subset of <see cref="Properties.Settings"/> that scan logic (scrapers + the
-    /// <see cref="GameScanner"/> orchestrator) reads, behind an injectable seam instead of the
-    /// concrete WinForms <c>Properties.Settings.Default</c> static (Phase 2 §2.3).
+    /// The subset of <see cref="Properties.Settings"/> that scan logic (scrapers + the <see
+    /// cref="GameScanner"/> orchestrator) reads, behind an injectable seam instead of the concrete
+    /// WinForms <c>Properties.Settings.Default</c> static.
     /// </summary>
     internal interface IScanSettings
     {
@@ -21,7 +21,7 @@ namespace InventoryKamera
 
         /// <summary>
         /// Tesseract mean-confidence percentage (0-100) below which a recognized item should be
-        /// surfaced for inline user correction instead of used automatically (Phase 3 §3.3).
+        /// surfaced for inline user correction instead of used automatically.
         /// </summary>
         int OcrConfidenceThreshold { get; }
         string TravelerName { get; }

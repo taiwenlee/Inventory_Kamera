@@ -5,12 +5,11 @@ using System.Windows.Forms;
 namespace InventoryKamera.ui
 {
     /// <summary>
-    /// Phase 3 §3.3 inline OCR correction dialog. Shown modally from <see cref="MainForm"/>'s
-    /// <c>ScanViewModel.CorrectionRequested</c> handler when a scan-thread OCR result falls below the
-    /// configured confidence threshold. Built entirely in code rather than via the WinForms Designer
-    /// surface -- <c>MainForm.Designer.cs</c> has repeatedly been corrupted by opening the Designer in
-    /// this repo (see MODERNIZATION_PLAN.md §3.0), and this dialog's layout is simple enough not to
-    /// need it.
+    /// Shown modally from <see cref="MainForm"/>'s <c>ScanViewModel.CorrectionRequested</c> handler
+    /// when a scan-thread OCR result falls below the configured confidence threshold. Built entirely
+    /// in code rather than via the WinForms Designer surface -- <c>MainForm.Designer.cs</c> has
+    /// repeatedly been corrupted by opening the Designer in this repo, and this dialog's layout is
+    /// simple enough not to need it.
     /// </summary>
     internal sealed class OcrCorrectionForm : Form
     {

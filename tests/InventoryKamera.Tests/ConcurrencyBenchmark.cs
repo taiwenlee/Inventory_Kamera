@@ -11,12 +11,6 @@ using Xunit.Abstractions;
 namespace InventoryKamera.Tests
 {
     /// <summary>
-    /// Measures the latency characteristics that changed in the §1.2/1.3 concurrency rework
-    /// (Channels + BlockingCollection replacing a hand-rolled polling Queue and a ConcurrentBag
-    /// spin-wait). This does NOT benchmark the end-to-end game scan — that needs recorded
-    /// screenshots or a live game session, which this environment doesn't have. What it proves
-    /// instead: "time from an item becoming available to the consumer noticing it" — the specific
-    /// thing a fixed-interval poll bounds from below — is far lower with the new primitives.
     ///
     /// Results are written to test output (run with `dotnet test -l "console;verbosity=detailed"`
     /// to see them) rather than asserted as a hard performance gate, since timing is inherently

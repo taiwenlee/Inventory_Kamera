@@ -26,9 +26,6 @@ namespace InventoryKamera
 
         internal string LocationKey => _nameKey;
 
-        /// <summary>
-        /// NameGOOD can't be compared directly: it adds the Traveler's element, the screen doesn't.
-        /// </summary>
         internal bool Matches(string name, string element)
         {
             return _nameKey == name && string.Equals(Element, element, StringComparison.OrdinalIgnoreCase);

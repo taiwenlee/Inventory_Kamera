@@ -3,11 +3,6 @@ using System.Drawing;
 
 namespace InventoryKamera
 {
-    /// <summary>
-    /// Instance-method seam over <see cref="ImageProcessing"/> (Phase 2 §2.1), so scrapers can take
-    /// preprocessing as a constructor dependency instead of calling the static class directly, once
-    /// §2.2's DI wiring lands.
-    /// </summary>
     internal interface IImagePreprocessor
     {
         Bitmap ConvertToGrayscale(Bitmap bitmap);

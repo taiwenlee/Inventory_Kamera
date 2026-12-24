@@ -2,7 +2,6 @@
 ;
 ; Version is injected by the build (release.yml) via the command line, e.g.
 ;   ISCC /DAppVersion=1.4.5 installer\InventoryKamera.iss
-; Needs the files in installer\redist, which release.yml downloads.
 ; Falling back to 0.0.0 for a bare local compile so the script still builds.
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -74,7 +73,6 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; F
 
 [Code]
 const
-  // AppId + "_is1"
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{425C7575-32DA-4BD0-9BBC-A653F5124774}_is1';
 
 function NeedsViGEmBus: Boolean;
@@ -82,7 +80,6 @@ begin
   Result := not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\ViGEmBus');
 end;
 
-// Tesseract needs 14.20 or newer.
 function NeedsVCRedist: Boolean;
 var
   Installed, Minor: Cardinal;

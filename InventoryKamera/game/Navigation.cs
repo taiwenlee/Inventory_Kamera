@@ -341,10 +341,6 @@ namespace InventoryKamera
 			SetForegroundWindow(handle);
 		}
 
-		/// <summary>
-		/// Returns focus to the game after one of our own dialogs interrupted a scan.
-		/// </summary>
-		/// <returns>False if the game never came to the foreground.</returns>
 		public static bool RefocusGame()
 		{
 			const int attempts = 20;

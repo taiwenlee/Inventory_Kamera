@@ -6,21 +6,6 @@ using InventoryKamera;
 
 namespace InventoryKamera.game
 {
-    /// <summary>
-    /// Ad-hoc manual test/utility routines for Phase 3 §6c's controller-driven navigation,
-    /// triggered from menu items in <c>MainForm</c>. Deliberately kept out of <c>MainForm.cs</c>/
-    /// <c>MainForm.Designer.cs</c> -- editing those repeatedly risks tripping the WinForms Designer
-    /// regeneration bug documented in MODERNIZATION_PLAN.md §3.0 (stripped <c>global::</c>
-    /// qualifiers, rebound settings to a throwaway instance), and none of this logic needs the
-    /// Designer surface at all. <c>MainForm</c>'s Click handler just calls into this one-liner.
-    /// <see cref="RunMashBackTest"/> is a real end-user feature (a top-level, always-visible "Panic
-    /// Button" menu item, not gated behind the Debug menu) -- everything else here is a Debug-only
-    /// manual test. Trimmed (2026-07-05) down to just the panic button and the character-scan test
-    /// -- every other granular per-primitive test method (menu nav, tab detection/switching, weapon
-    /// name/details reads, advance-step check) was removed once its only caller (a Debug-menu item)
-    /// was removed and the real <c>WeaponScraper.ScanWeapons</c>/
-    /// <c>ArtifactScraper.ScanArtifacts</c> superseded the need for them.
-    /// </summary>
     internal static class ControllerNavigationTests
     {
         private const int AltTabSeconds = 4;
@@ -91,18 +76,15 @@ namespace InventoryKamera.game
         }
 
         /// <summary>
-        /// Manual live test for <see cref="CharacterScraper.ScanCharacters"/> (Phase 3
-        /// §6c, added 2026-07-05, not yet live-verified) -- the sub-tab-batched controller character
-        /// scan. Reuses <paramref name="progressReporter"/> (the real <c>ScanViewModel</c> from
+        /// Reuses <paramref name="progressReporter"/> (the real <c>ScanViewModel</c> from
         /// <c>MainForm</c>) so scanned name/level/talent images actually show up in the UI panels
-        /// like a real scan would, but builds its own throwaway <see cref="OcrService"/>/
-        /// <see cref="ImageProcessor"/>/<see cref="ScanSettings"/> and a fresh
-        /// <see cref="Character"/> list rather than touching <c>InventoryKamera.GatherData</c>'s
-        /// real scan state -- this is a standalone probe, not a substitute for the real pipeline.
-        /// Scan length is capped at <see cref="TestCharacterScanCount"/> via
-        /// <see cref="FixedCharacterCountScanSettings"/> rather than the user's real saved
-        /// NumOfCharToScan setting, so a quick test run doesn't require changing (and remembering to
-        /// revert) that setting in Options.
+        /// like a real scan would, but builds its own throwaway <see cref="OcrService"/>/ <see
+        /// cref="ImageProcessor"/>/<see cref="ScanSettings"/> and a fresh <see cref="Character"/>
+        /// list rather than touching <c>InventoryKamera.GatherData</c>'s real scan state -- this is
+        /// a standalone probe, not a substitute for the real pipeline. Scan length is capped at <see
+        /// cref="TestCharacterScanCount"/> via <see cref="FixedCharacterCountScanSettings"/> rather
+        /// than the user's real saved NumOfCharToScan setting, so a quick test run doesn't require
+        /// changing (and remembering to revert) that setting in Options.
         /// </summary>
         public static void RunControllerCharacterScanTest(IScanProgressReporter progressReporter)
         {

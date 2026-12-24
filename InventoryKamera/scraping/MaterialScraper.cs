@@ -108,10 +108,9 @@ namespace InventoryKamera
         }
 
 		/// <summary>
-		/// Controller-mode equivalent of <see cref="ScanMaterialName"/>: reads from the always-visible
-		/// detail card (<see cref="InventoryScraper.GetItemNameBitmap"/>) instead of the
-		/// mouse-hover popup region. Per user (2026-07-05), the card is shared by Materials and
-		/// Character Development Items the same way it already is for Weapons/Artifacts.
+		/// Controller-mode equivalent of <see cref="ScanMaterialName"/>: reads from the
+		/// always-visible detail card (<see cref="InventoryScraper.GetItemNameBitmap"/>) instead of
+		/// the mouse-hover popup region.
 		/// </summary>
 		private string ScanMaterialName(Bitmap nameBitmap)
 		{
@@ -141,41 +140,15 @@ namespace InventoryKamera
 			return null;
 		}
 
-		// Controller mode's grid is 10 items per row (confirmed by user, 2026-07-05) -- also used as
-		// ArtifactScraper.ScanArtifacts's per-row page cap.
+		// Controller mode's grid is 10 items per row -- also used as ArtifactScraper.ScanArtifacts's
+		// per-row page cap.
 		private const int itemsPerRow = 10;
 
-		// 5 rows fit on screen before the grid needs to scroll at 16:9 (confirmed by user, 2026-07-05);
-		// 6 rows fit at 16:10 (confirmed by user, 2026-07-07 -- the taller window shows one more row
-		// before Genshin needs to snap-scroll). Once the selection advances past the last pre-scroll
-		// row (0-based index RowsVisiblePreScroll - 1), Genshin auto-snap-scrolls exactly one row at a
-		// time, always re-pinning the newly-active row to the same fixed on-screen position -- per
-		// user: "row 6 and up are all on the same scrolled row near the bottom of the page" (16:9
-		// case). That means only RowsVisiblePreScroll + 1 fixed y-positions ever exist (the pre-scroll
-		// rows, plus one shared "scrolled" position for every row past that), not one per inventory row.
+		// 5 rows fit on screen before the grid needs to scroll at 16:9; 6 rows fit at 16:10. That
+		// means only RowsVisiblePreScroll + 1 fixed y-positions ever exist (the pre-scroll rows,
+		// plus one shared "scrolled" position for every row past that), not one per inventory row.
 		private static int RowsVisiblePreScroll => Navigation.IsNormal ? 5 : 6;
 
-		// Percentages measured with the coordinate-picker tool against a full-window capture
-		// (2026-07-05, 3837x2158, 16:9) of three known grid positions: row 0/col 0 (pre-scroll), row
-		// 4/col 9 (last pre-scroll row), and row 5/col 0 (first post-scroll row). Column spacing
-		// computed from the first two ((0.6325 - 0.0831) / 9); cross-checked by reapplying it to row
-		// 4's x, which reproduced 0.6325 exactly, confirming both the column formula and that columns
-		// don't shift between rows. Row spacing computed from the same two points across 4 row-steps
-		// (0 to 4). Width/height averaged across all three measurements (~0.0510 x ~0.0206).
-		//
-		// 16:10 row 0/col 0 and row 5/col 9 (last pre-scroll row, since RowsVisiblePreScroll is 6 at
-		// 16:10) measured the same way (2026-07-07, 1680x1050): (0.0833, 0.1943) and (0.6327, 0.7771).
-		// Column step from these ((0.6327 - 0.0833) / 9 = 0.061044) matches 16:9's column step almost
-		// exactly, confirming column spacing is resolution-independent (only letterboxed vertically) --
-		// so quantityBaseX/quantityColStep are shared, unbranched, same as every other x-axis value in
-		// this codebase's 16:9/16:10 handling.
-		//
-		// 16:10 first post-scroll row (row 6/col 0, measured 2026-07-07 from FullInventory_PostScroll,
-		// 1680x1050): (0.0851, 0.7857) -- gives QuantityPostScrollY. STILL UNVERIFIED for 16:10: the
-		// two drift-per-scroll-row constants below (needed for row 7+) are still 16:9-only -- only one
-		// post-scroll row has been measured at 16:10 so far, and drift needs at least two post-scroll
-		// rows to compute a rate. Reusing the 16:9 rate as a placeholder until a second 16:10
-		// post-scroll row (e.g. row 7) is measured.
 		private const double quantityColStep = 0.061044;
 		private const double quantityBaseX = 0.0831;
 		private static double QuantityRow0Y => Navigation.IsNormal ? 0.2150 : 0.1943;
@@ -185,24 +158,12 @@ namespace InventoryKamera
 		private static double QuantityWidth => Navigation.IsNormal ? 0.0510 : 0.0509;
 		private static double QuantityHeight => Navigation.IsNormal ? 0.0206 : 0.01615;
 
-		// Widening the crop height to absorb scroll drift (2026-07-05) was tried and reverted --
-		// broke digit OCR entirely once the top-whiteout band (tuned for this tight height, see
-		// ScanQuantityBitmap) started eating into the taller crop's actual digits. Per
-		// user: the real cause is each successive scroll (every row advance past row 4) shifting the
-		// quantity position down by a small, roughly constant amount -- not a one-time offset that a
-		// taller crop could just absorb. Modeled directly below instead via a per-scroll drift.
-		// Per user (2026-07-05): Materials and Character Development Items drift by different amounts
-		// -- plausibly because Genshin's scroll-snap distance is proportional to the tab's total item
-		// count (a longer list scrolling a smaller fraction per snap) rather than a fixed pixel amount,
-		// so the two tabs need separate constants rather than one shared value. Tune directly here.
 		private const double quantityDriftPerScrollRowMaterials = 0.0015;
 		private const double quantityDriftPerScrollRowCharDevItems = 0.001;
 
 		/// <summary>
-		/// Fixed-percentage *estimate* of a row's quantity-band top (window-height fraction): pre-scroll
-		/// rows at their measured per-row positions, post-scroll rows at the last-row band plus the old
-		/// per-scroll drift. Only a starting estimate / fallback now -- <see cref="DetectRowQuantityBand"/>
-		/// refines it per row against the actual on-screen band.
+		/// Only a starting estimate / fallback now -- <see cref="DetectRowQuantityBand"/> refines it
+		/// per row against the actual on-screen band.
 		/// </summary>
 		private double ExpectedRowQuantityTop(int globalRow)
 		{
@@ -276,12 +237,6 @@ namespace InventoryKamera
 					return (expectedTop, QuantityHeight);
 				}
 
-				// Use the detected band TOP for drift correction, but keep the original fixed
-				// QuantityHeight for the crop height. Deriving the height from the detected band
-				// (previously 1.6x it, with a 0.5x-band up-shift for headroom) re-broke digit OCR the
-				// same way the earlier taller-crop experiment did: ScanQuantityBitmap's top-25%
-				// whiteout is a fraction of crop height tuned to this tight QuantityHeight, so any
-				// taller crop lets the whiteout eat into the digits (see QuantityHeight's comment).
 				double bandTopFrac = (stripY + bestTop) / (double)winH;
 				Logger.Debug("Row {0} quantity-band: estimate top={1:0.0000} -> detected band top={2:0.0000} ({3}px), height fixed at {4:0.0000}",
 					globalRow, expectedTop, bandTopFrac, bestLen, QuantityHeight);
@@ -374,25 +329,12 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Controller-driven materials/character-development-items scan (Phase 3 §6c). Name is read via
-		/// the same always-visible detail card technique as
-		/// <see cref="WeaponScraper.ScanWeapons"/>/<see cref="ArtifactScraper.ScanArtifacts"/>.
-		/// Quantity is NOT on that card, though -- a coordinate-picker measurement of three different
-		/// items (2026-07-05) put their quantity readouts at three different on-screen positions,
-		/// confirming quantity is tied to the item's grid slot, not any fixed card region, the same way
-		/// it is in mouse mode. Per user (2026-07-05), computed directly from fixed percentages
-		/// (<see cref="GetQuantityRegion"/>) rather than per-item blob detection (which
-		/// was tried first and works but re-screenshots and re-analyzes the whole window every single
-		/// item) -- this trades a small one-time measurement/maintenance cost for meaningfully faster
-		/// scanning, matching how Weapons/Artifacts already avoid any per-item detection.
-		/// Since this tab has no per-page item-count readout
+		/// Controller-driven materials/character-development-items scan. Name is read via the same
+		/// always-visible detail card technique as <see cref="WeaponScraper.ScanWeapons"/>/<see
+		/// cref="ArtifactScraper.ScanArtifacts"/>. Since this tab has no per-page item-count readout
 		/// (<see cref="InventoryScraper.ScanItemCount"/> only covers Weapons/Artifacts/
-		/// Furnishings), this stops once a scanned name repeats one already recorded in
-		/// <paramref name="inventory"/>.
-		/// STILL UNVERIFIED, none of this has been live-tested yet: the fixed quantity percentages
-		/// above (only 3 of the 6 possible row positions were directly measured), and whether a single
-		/// right-stick step reliably advances/auto-scrolls through this grid the same way it does for
-		/// Weapons.
+		/// Furnishings), this stops once a scanned name repeats one already
+		/// recorded.
 		/// </summary>
 		/// <returns>The tab actually active once this method returns, to hand into the next
 		/// controller-driven phase (see <see cref="InventoryScraper.SwitchToTab"/>).</returns>
@@ -436,10 +378,6 @@ namespace InventoryKamera
 				if (column == 0)
 					(rowQuantityTop, rowQuantityHeight) = DetectRowQuantityBand(globalRow);
 
-				// One-time full-window capture right as the grid crosses into post-scroll territory --
-				// this is the point GetQuantityRegion's post-scroll y/drift constants need
-				// to be measured against (still unmeasured for 16:10, per the pending remeasurement
-				// noted on RowsVisiblePreScroll/QuantityRowStep above).
 				if (scanSettings.LogScreenshots && !loggedPostScrollShot && globalRow == RowsVisiblePreScroll)
 				{
 					loggedPostScrollShot = true;

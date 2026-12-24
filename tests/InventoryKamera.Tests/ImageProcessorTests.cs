@@ -5,9 +5,9 @@ using Xunit;
 namespace InventoryKamera.Tests
 {
     /// <summary>
-    /// ImageProcessor is a thin instance-method seam over the static ImageProcessing functions
-    /// (Phase 2 §2.1) -- these confirm delegation is wired correctly. Pixel-level correctness is
-    /// already pinned by ImagePreprocessingParityTests/KirschBlobParityTests against the static class.
+    /// ImageProcessor is a thin instance-method seam over the static ImageProcessing functions --
+    /// these confirm delegation is wired correctly. Pixel-level correctness is already pinned by
+    /// ImagePreprocessingParityTests/KirschBlobParityTests against the static class.
     /// </summary>
     public class ImageProcessorTests
     {

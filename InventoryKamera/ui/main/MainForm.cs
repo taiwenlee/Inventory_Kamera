@@ -27,13 +27,13 @@ namespace InventoryKamera
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private static Thread scannerThread;
 
-        // Owns the weapon/artifact/character counter state (first real slice of the MVVM redesign,
-        // Phase 2 §2.5) -- long-lived across scans (unlike `data`, which gets recreated per scan below)
-        // so subscribers never need to re-subscribe. Constructed in the constructor (in dependency
-        // order: scanViewModel first, then `data`, which takes it) rather than via field initializers,
-        // so the WinForms designer -- which instantiates this form to render it -- doesn't run
-        // DatabaseManager's constructor, which touches the filesystem and can trigger a blocking network
-        // data download that hangs/breaks the designer.
+        // Owns the weapon/artifact/character counter state -- long-lived across scans (unlike
+        // `data`, which gets recreated per scan below) so subscribers never need to re-subscribe.
+        // Constructed in the constructor (in dependency order: scanViewModel first, then `data`,
+        // which takes it) rather than via field initializers, so the WinForms designer -- which
+        // instantiates this form to render it -- doesn't run DatabaseManager's constructor, which
+        // touches the filesystem and can trigger a blocking network data download that hangs/breaks
+        // the designer.
         private static ScanViewModel scanViewModel;
         private static GameScanner data;
         private static DatabaseManager databaseManager;
@@ -89,9 +89,8 @@ namespace InventoryKamera
             UiTheme.RoundCorners(button1, 6);
             UiTheme.ApplyTheme(this);
 
-            // Phase 3 §6c's controller-navigation debug tools (MODERNIZATION_PLAN.md §6c) are not
-            // meant for end users. DebugMenuItem is defined in the designer but left out of the
-            // always-on menu bar; only Debug builds insert it (after the Options menu).
+            // DebugMenuItem is defined in the designer but left out of the always-on menu bar; only
+            // Debug builds insert it (after the Options menu).
 #if DEBUG
             menuStrip1.Items.Insert(2, DebugMenuItem);
 #endif
@@ -130,7 +129,7 @@ namespace InventoryKamera
 
         // Renders scanViewModel's counter state into the labels MainForm owns directly -- the
         // counterpart to UserInterface's Control.Invoke-based updates, but for the one control group
-        // that's been carved out into real observable state (Phase 2 §2.5, first slice).
+        // that's been carved out into real observable state.
         private void OnCountersChanged()
         {
             System.Windows.Forms.MethodInvoker render = delegate
@@ -194,10 +193,9 @@ namespace InventoryKamera
 
         // Runs on the scan thread. Invoke() blocks the caller until the delegate returns, and
         // ShowDialog() blocks until the user closes the dialog -- together that's the entire
-        // pause-the-scan-thread mechanism (Phase 3 §3.3), no separate wait handle needed. If the form
-        // is closing/disposed when this fires, args.ResolvedText simply stays null and
+        // pause-the-scan-thread mechanism, no separate wait handle needed. If the form is
+        // closing/disposed when this fires, args.ResolvedText simply stays null and
         // ScanViewModel.RequestCorrection falls back to the original OCR text.
-        // Suspended so confirming the dialog with Enter doesn't stop the scan.
         private void OnCorrectionRequested(OcrCorrectionEventArgs args)
         {
             try
@@ -215,7 +213,6 @@ namespace InventoryKamera
                             }
                         }
 
-                        // A held Enter would otherwise hit the restored hotkey.
                         for (int i = 0; i < 200 && (GetAsyncKeyState(Keys.Enter) & 0x8000) != 0; i++)
                         {
                             Thread.Sleep(10);
@@ -431,13 +428,13 @@ namespace InventoryKamera
             Navigation.slotOneKey = (VirtualKeyCode)Properties.Settings.Default.Slot1Key;
         }
 
-        // Phase 3 §3.2 pre-flight validation. Runs synchronously on the UI thread, before any scan
-        // state is touched (hotkey registration, "Scanning" status, etc.), so a bad setup fails
-        // immediately and visibly instead of surfacing as a generic error a few seconds into a scan
-        // that already looked like it started. Locates the game window as a side effect (via
-        // Navigation.Initialize()) -- the scan thread re-initializes on its own right after, which is
-        // redundant but harmless (the window won't move in that split second) and keeps this check
-        // fully independent of the scan thread's own error handling.
+        // Runs synchronously on the UI thread, before any scan state is touched (hotkey
+        // registration, "Scanning" status, etc.), so a bad setup fails immediately and visibly
+        // instead of surfacing as a generic error a few seconds into a scan that already looked like
+        // it started. Locates the game window as a side effect (via Navigation.Initialize()) -- the
+        // scan thread re-initializes on its own right after, which is redundant but harmless (the
+        // window won't move in that split second) and keeps this check fully independent of the scan
+        // thread's own error handling.
         private bool PreflightChecksPass()
         {
             var settings = Properties.Settings.Default;
@@ -655,12 +652,7 @@ namespace InventoryKamera
         {
             // Marshaled onto the UI thread -- this is called from the background scan thread (scan
             // finishing normally) as well as directly from a button click (Export_Button_Click).
-            // Previously ran unmarshaled MessageBox.Show calls with no owner window when called from
-            // the scan thread: that meant the dialog had no owner to size/foreground itself against
-            // (it wouldn't reliably come to the front over the game/other windows), and it was running
-            // its own message loop on a thread the rest of the UI -- including the global "Stop" hotkey
-            // (Enter) registered via HotkeyManager on this form's handle -- doesn't expect to be
-            // competing with. Passing `this` as owner and running on the UI thread fixes both.
+            // Passing `this` as owner and running on the UI thread fixes both.
             Invoke((System.Windows.Forms.MethodInvoker)delegate
             {
                 if (!skip)
@@ -773,10 +765,9 @@ namespace InventoryKamera
             OnProgramStatusChanged();
         }
 
-        // Phase 3 §6c controller-navigation test handlers. Logic lives in
-        // game/ControllerNavigationTests.cs, not here -- keeps this file (and especially
-        // MainForm.Designer.cs) untouched by frequent coordinate/timing tweaks, since editing either
-        // risks tripping the WinForms Designer regeneration bug (see MODERNIZATION_PLAN.md §3.0).
+        // Logic lives in game/ControllerNavigationTests.cs, not here -- keeps this file (and
+        // especially MainForm.Designer.cs) untouched by frequent coordinate/timing tweaks, since
+        // editing either risks tripping the WinForms Designer regeneration bug.
         private void TestControllerMashBackMenuItem_Click(object sender, EventArgs e) => game.ControllerNavigationTests.RunMashBackTest();
         private void TestControllerCharacterScanMenuItem_Click(object sender, EventArgs e) => game.ControllerNavigationTests.RunControllerCharacterScanTest(scanViewModel);
         private void CoordinatePickerMenuItem_Click(object sender, EventArgs e) => new ui.CoordinatePickerForm().Show(this);
@@ -815,7 +806,6 @@ namespace InventoryKamera
                 }
             }
             catch (RateLimitExceededException) { Logger.Warn("Rate limit exceeded checking for Kamera Update!!!! This warning should be resolved in an hour."); }
-            // async void: anything uncaught here surfaces as a crash dialog at launch.
             catch (Exception ex) { Logger.Warn(ex, "Could not check for Kamera updates"); }
 
         }

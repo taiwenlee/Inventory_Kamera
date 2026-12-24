@@ -67,10 +67,6 @@ namespace InventoryKamera
         protected readonly IScanProgressReporter progressReporter;
 
         /// <summary>
-        /// Shared with every subclass (previously duplicated as a private method on
-        /// <c>ArtifactScraper</c> only) so every controller-mode capture region -- including this
-        /// base class's own <see cref="DetectCurrentTabIndex"/> -- can leave a visual
-        /// trail when <see cref="IScanSettings.LogScreenshots"/> is on, not just artifacts.
         /// <paramref name="relativePath"/> may contain '/' to nest into subfolders (e.g.
         /// <c>"weapons/weapon0/name/name"</c>), matching the per-item folder layout
         /// <c>InventoryKamera.ProcessImageCollectionAsync</c> already uses for cataloguing failures --
@@ -114,12 +110,12 @@ namespace InventoryKamera
 
         /// <summary>
         /// Same recognition as <see cref="ScanItemName"/>, also returning Tesseract's confidence --
-        /// used by callers that gate low-confidence item names on inline correction (Phase 3 §3.3).
-        /// Not the default <see cref="ScanItemName"/> return shape because one caller
-        /// (<c>WeaponScraper.ScanEnchancementOreName</c>) runs on every weapon used as upgrade fodder,
-        /// often dozens per scan -- gating correction there would mean a popup for nearly every junk
-        /// item fed to a bulk enhancement, so only callers that specifically opt in (the weapon's own
-        /// headline name) should request the confidence and act on it.
+        /// used by callers that gate low-confidence item names on inline correction. Not the default
+        /// <see cref="ScanItemName"/> return shape because one caller
+        /// (<c>WeaponScraper.ScanEnchancementOreName</c>) runs on every weapon used as upgrade
+        /// fodder, often dozens per scan -- gating correction there would mean a popup for nearly
+        /// every junk item fed to a bulk enhancement, so only callers that specifically opt in (the
+        /// weapon's own headline name) should request the confidence and act on it.
         /// </summary>
         internal (string Text, float ConfidencePercent) ScanItemNameWithConfidence(Bitmap nameplate)
         {
@@ -139,10 +135,9 @@ namespace InventoryKamera
         /// <summary>
         /// Parses the number of items from for the current inventory page.
         /// </summary>
-        /// <remarks>Note: This is primarily for the Weapons, Artifacts, and Furnishing inventories since they have
-        /// specific inventory item counts and capacities.
-        /// All other inventory pages have a "shared" inventory item counts and capacities. The count
-        /// label's position is measured with the coordinate-picker tool (2026-07-03).</remarks>
+        /// <remarks>Note: This is primarily for the Weapons, Artifacts, and Furnishing inventories
+        /// since they have specific inventory item counts and capacities. All other inventory pages
+        /// have a "shared" inventory item counts and capacities.</remarks>
         /// <param name="inventoryPage">The current inventory page</param>
         /// <returns>The number of unique items for the current inventory</returns>
         /// <exception cref="FormatException">The inventory item count could not be found where it is expected</exception>
@@ -228,7 +223,6 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// <summary>
         /// Determines the quality of an item based on it's nameplate
         /// </summary>
         /// <param name="nameplate">The an item card's nameplate</param>
@@ -252,8 +246,7 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// Extracts a bitmap copy of an item card's nameplate. Measured with the coordinate-picker
-        /// tool (2026-07-03).
+        /// Extracts a bitmap copy of an item card's nameplate.
         /// </summary>
         internal static Bitmap GetItemNameBitmap(Bitmap card)
         {
@@ -265,12 +258,6 @@ namespace InventoryKamera
                     height: (int)(card.Height * 0.0574)));
         }
 
-        /// <summary>
-        /// Extracts a bitmap copy of an item card's equipped character status. Measured with the
-        /// coordinate-picker tool (2026-07-03) -- the left edge matters here: an earlier guess that
-        /// started far enough left to include the character portrait icon made Tesseract hallucinate
-        /// stray characters even though the text itself was clean.
-        /// </summary>
         internal static Bitmap GetEquippedBitmap(Bitmap card)
         {
             return GenshinProcesor.CopyBitmap(card,
@@ -283,18 +270,13 @@ namespace InventoryKamera
 
         // Genshin's inventory remembers whichever tab was last open, so tab-switching can't assume a
         // known starting tab -- the tab name label gets OCR'd and fuzzy-matched against this list.
-        // Shared across Weapons/Artifacts/Character Development Items (Phase 3 §6c).
+        // Shared across Weapons/Artifacts/Character Development Items.
         internal static readonly string[] ControllerInventoryTabNames =
         {
             "Weapons", "Artifacts", "Character Development Items", "Food", "Materials",
             "Gadget", "Quest", "Precious Items", "Furnishings",
         };
 
-        /// <summary>
-        /// Captures the selected item's always-visible detail card -- confirmed by the user to be the
-        /// same region for Weapons, Artifacts, and Character Development Items. Percentages measured
-        /// with the coordinate-picker tool from a full-window capture (2026-07-03, 1920x1080).
-        /// </summary>
         internal Bitmap GetItemCard()
         {
             return Navigation.CaptureRegion(
@@ -303,12 +285,6 @@ namespace InventoryKamera
                 width: (int)(0.2167 * Navigation.GetWidth()),
                 height: (int)((Navigation.IsNormal ? 0.7556 : 0.7800) * Navigation.GetHeight()));
         }
-        /// <summary>
-        /// Opens the pause menu and navigates into Inventory via controller -- ported from the
-        /// live-verified sequence in <c>ControllerNavigationTests</c> (2026-07-05): open menu, move
-        /// down twice (Inventory is at grid position [0,2]), confirm with B (Genshin's confirm button
-        /// -- swapped from standard Xbox convention, A is back/cancel).
-        /// </summary>
         internal void EnterInventory(GameController controller)
         {
             // The mouse-based scan's Navigation.InventoryScreen() started every phase with a real
@@ -321,13 +297,6 @@ namespace InventoryKamera
             Navigation.sim.Keyboard.KeyPress(Navigation.escapeKey);
             Navigation.SystemWait(Navigation.Speed.UI);
 
-            // Per user (2026-07-04): "make sure the speed is hooked up" -- these were still fixed
-            // regardless of the Fast/Normal/Slow setting, unlike every per-item timing elsewhere. This
-            // is one-time setup (runs once per scan phase, not per item), so it's a much smaller share
-            // of a full scan's total time than the per-item loop -- being generous here is nearly free.
-            // Doubled again (2026-07-05) after a live tab-detection miss right after this sequence
-            // ("Weapons" misread as "eepons |") -- the menu navigation itself was too fast and
-            // occasionally not fully settled before the next step read the screen.
             controller.EnterControllerMode();
             Thread.Sleep(ScaledControllerDelay(2000));
             controller.OpenMenu();
@@ -335,12 +304,6 @@ namespace InventoryKamera
             controller.Move(GameController.MenuDirection.Down, 2, holdMs: ScaledControllerDelay(300), settleMs: ScaledControllerDelay(300));
             Thread.Sleep(ScaledControllerDelay(600));
             controller.TapButton(Xbox360Button.B, holdMs: ScaledControllerDelay(300));
-            // Per user (2026-07-04): confirming into Inventory plays a screen-transition animation
-            // that outlasts the plain-scaled wait -- unlike input-registration timing, an animation's
-            // real duration doesn't shrink just because Fast wants quicker input pacing. Floored flat
-            // regardless of speed setting (doubled 2026-07-05, same reasoning as above); this is a
-            // one-time per-scan cost, so being generous here is nearly free even though the same floor
-            // was rejected for the per-item advance wait.
             Thread.Sleep(Math.Max(3000, ScaledControllerDelay(2000)));
         }
 
@@ -353,10 +316,6 @@ namespace InventoryKamera
         /// </summary>
         internal int DetectCurrentTabIndex(out string rawText)
         {
-            // Height tightened 0.08 -> 0.05 (2026-07-07): the debug screenshot showed the sub-tab
-            // icon row bleeding into the bottom of the crop, which likely confused Tesseract's
-            // SingleLine page-seg mode into garbling otherwise-clean "Weapons" text into "Mn NT".
-            // Needs live confirmation that the tab-name line itself is still fully inside the crop.
             using (var region = Navigation.CaptureRegion(
                 x: (int)(0.09 * Navigation.GetWidth()),
                 y: (int)(0.035 * Navigation.GetHeight()),
@@ -393,12 +352,8 @@ namespace InventoryKamera
         /// </summary>
         /// <param name="knownCurrentTab">
         /// If the caller already knows which tab is active (e.g. the previous scan phase just
-        /// finished switching to and scanning that exact tab, and nothing changes tabs mid-scan), pass
-        /// it here to skip OCR detection entirely. Per user (2026-07-05): re-detecting via OCR for
-        /// every phase transition is both slower and less reliable than just remembering where the
-        /// last phase left off -- a live miss ("Weapons" misread as "eepons J"/"eepons |") persisted
-        /// even after a settle-wait and 3 retry attempts, pointing at an OCR/rendering issue with this
-        /// specific capture rather than a timing one; skipping the read avoids it outright.
+        /// finished switching to and scanning that exact tab, and nothing changes tabs mid-scan),
+        /// pass it here to skip OCR detection entirely.
         /// </param>
         /// <returns>The tab actually active after this call (<paramref name="targetTab"/> on success,
         /// or the original tab if detection failed and the switch was skipped) -- pass this into the
@@ -415,10 +370,6 @@ namespace InventoryKamera
             }
             else
             {
-                // Per user (2026-07-05): no settle wait existed between one scan phase's last
-                // per-item advance and the next phase's tab-detection capture -- contributed to the
-                // "Weapons" -> "eepons |" misread below, since detection fired immediately with zero
-                // margin for whatever the previous action's animation/UI was still doing.
                 Thread.Sleep(ScaledControllerDelay(500));
 
                 // Detection can also flake even with the settle above -- retry a few times before
@@ -451,11 +402,10 @@ namespace InventoryKamera
 
             if (currentIndex < 0)
             {
-                // Per user (2026-07-07): don't let the scan continue against a tab it can't confirm
-                // -- that risks silently cataloguing items under the wrong item type. Ending this
-                // phase's scan (StopScanning) is safe: WeaponScraper/ArtifactScraper/MaterialScraper's
-                // own scan loops all check StopScanning before every iteration, so this stops before a
-                // single item is read rather than partway through a wrong-tab grid.
+                // Ending this phase's scan (StopScanning) is safe:
+                // WeaponScraper/ArtifactScraper/MaterialScraper's own scan loops all check
+                // StopScanning before every iteration, so this stops before a single item is read
+                // rather than partway through a wrong-tab grid.
                 string warning = $"Could not confidently detect the current inventory tab (last OCR: \"{rawText}\") -- " +
                     $"stopping this scan phase instead of switching to {targetTab} blind.";
                 Logger.Warn(warning);
@@ -482,9 +432,6 @@ namespace InventoryKamera
             Logger.Info("Tab switch: scanned in on \"{0}\" (raw=\"{1}\"), target \"{2}\" -- {3} {4} ({5}) presses.",
                 currentTabName, rawText, targetTab, steps, shoulderButton, goForward ? "forward/right" : "backward/left");
 
-            // Per user (2026-07-04): base tab-switch timing doubled to 200/800/1000 (through several
-            // rounds: 80/100/300 -> 120/150/400 -> 240/300/800 -> 100/400/500 -> this) -- still
-            // scaled by ScaledControllerDelay, just a higher starting point.
             for (int i = 0; i < steps; i++)
             {
                 controller.TapButton(shoulderButton, holdMs: ScaledControllerDelay(200));
@@ -496,16 +443,13 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// Scales a base controller-timing duration by the app's existing scan-speed setting
-        /// (<see cref="Navigation.GetDelay"/> -- the same 0.5x/Fast, 1x/Normal, 1.5x/Slow multiplier
-        /// already applied to every mouse-path scan timing via <see cref="Navigation.SystemWait(Speed)"/>),
-        /// so per-item controller-scan timing speeds up/slows down consistently with the rest of the
-        /// app instead of being hardcoded. Below 1x (Fast), the multiplier is squared rather than
-        /// applied once -- per direct user feedback (2026-07-04), a plain 0.5x scale of an
-        /// already-tuned-fast base wasn't fast enough. A 20ms floor guards against a degenerate
-        /// near-zero hold if the underlying setting is ever extended below 0.5x. UNVERIFIED how low
-        /// Fast's resulting values can go and still register reliably against the game -- this is new,
-        /// live-testing-only territory, not something a build/compile check can confirm.
+        /// Scales a base controller-timing duration by the app's existing scan-speed setting (<see
+        /// cref="Navigation.GetDelay"/> -- the same 0.5x/Fast, 1x/Normal, 1.5x/Slow multiplier
+        /// already applied to every mouse-path scan timing via <see
+        /// cref="Navigation.SystemWait(Speed)"/>), so per-item controller-scan timing speeds
+        /// up/slows down consistently with the rest of the app instead of being hardcoded. A 20ms
+        /// floor guards against a degenerate near-zero hold if the underlying setting is ever
+        /// extended below 0.5x.
         /// </summary>
         internal static int ScaledControllerDelay(int baseMs)
         {

@@ -21,9 +21,6 @@ namespace InventoryKamera
         public static string Version =>
             Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + PreReleaseTag;
 
-        /// <summary>
-        /// Reads the numeric version from a release tag: "v2.0.0-alpha.2" gives 2.0.0.
-        /// </summary>
         public static bool TryParseReleaseTag(string tag, out System.Version version)
         {
             var match = Regex.Match(tag ?? "", @"^v?(\d+(?:\.\d+){1,3})(?![\d.])", RegexOptions.IgnoreCase);

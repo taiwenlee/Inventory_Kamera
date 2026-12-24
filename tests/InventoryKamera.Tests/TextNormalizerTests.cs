@@ -4,12 +4,6 @@ using Xunit;
 
 namespace InventoryKamera.Tests
 {
-    /// <summary>
-    /// TextNormalizer takes its lookup data as parameters instead of capturing it (Phase 2 §2.1,
-    /// same pattern as LookupService), so these tests use small fake dictionaries -- previously
-    /// impossible when this logic lived as static methods on GenshinProcesor, whose static
-    /// constructor loaded real game data from disk.
-    /// </summary>
     public class TextNormalizerTests
     {
         [Fact]

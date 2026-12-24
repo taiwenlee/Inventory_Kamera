@@ -5,7 +5,6 @@ name: Release
 on:
   push:
     tags: [ 'v*' ]
-    # Trial build; publishing is tags only.
     branches: [ Modernization-preview ]
   workflow_dispatch:
     inputs:
@@ -30,7 +29,6 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          # 8.0: the tests' runtime
           dotnet-version: |
             8.0.x
             9.0.x
@@ -74,7 +72,6 @@ jobs:
             throw 'ViGEmBus setup does not match its expected hash.'
           }
 
-          # Updated in place by Microsoft, so no fixed hash.
           $vc = 'installer\redist\vc_redist.x64.exe'
           Invoke-WebRequest 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vc
           $sig = Get-AuthenticodeSignature $vc

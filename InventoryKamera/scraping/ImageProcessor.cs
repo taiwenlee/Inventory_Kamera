@@ -3,11 +3,6 @@ using System.Drawing;
 
 namespace InventoryKamera
 {
-    /// <summary>
-    /// Default <see cref="IImagePreprocessor"/> implementation; delegates straight to the pure static
-    /// <see cref="ImageProcessing"/> functions, which stay put since <c>ImagePreprocessingParityTests</c>
-    /// and <c>KirschBlobParityTests</c> already pin them to Accord's exact pixel output.
-    /// </summary>
     internal sealed class ImageProcessor : IImagePreprocessor
     {
         public Bitmap ConvertToGrayscale(Bitmap bitmap) => ImageProcessing.ConvertToGrayscale(bitmap);

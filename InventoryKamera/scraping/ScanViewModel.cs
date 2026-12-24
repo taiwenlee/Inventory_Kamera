@@ -7,17 +7,11 @@ using System.Threading;
 namespace InventoryKamera
 {
     /// <summary>
-    /// MVVM redesign for §2.5, carved out one control group at a time: owns genuine observable state
-    /// for the counters (weapon/artifact/character scanned/max), status/errors, gear
-    /// (weapon/artifact picture + text), material/mora display, and the generic navigation-image
-    /// preview instead of delegating straight to <see cref="UserInterface"/>. <see cref="MainForm"/>
-    /// owns one long-lived instance, subscribes to <see cref="CountersChanged"/>/
-    /// <see cref="ProgramStatusChanged"/>/<see cref="ErrorAdded"/>/<see cref="ErrorsReset"/>/
-    /// <see cref="GearChanged"/>/<see cref="MaterialChanged"/>/<see cref="MoraChanged"/>/
-    /// <see cref="NavigationImageChanged"/> once at startup, and renders those controls itself --
-    /// instead of a shared static facade owning them. Character display is the only group still
-    /// bridging to <see cref="UserInterface"/> (deliberately deferred pending the user's planned
-    /// character-scanning revamp) -- see the plan doc's §2.5 sequencing note.
+    /// <see cref="MainForm"/> owns one long-lived instance, subscribes to <see
+    /// cref="CountersChanged"/>/ <see cref="ProgramStatusChanged"/>/<see cref="ErrorAdded"/>/<see
+    /// cref="ErrorsReset"/>/ <see cref="GearChanged"/>/<see cref="MaterialChanged"/>/<see
+    /// cref="MoraChanged"/>/ <see cref="NavigationImageChanged"/> once at startup, and renders those
+    /// controls itself -- instead of a shared static facade owning them.
     /// </summary>
     internal sealed class ScanViewModel : IScanProgressReporter
     {

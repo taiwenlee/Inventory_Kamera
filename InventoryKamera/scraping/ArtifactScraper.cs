@@ -27,15 +27,6 @@ namespace InventoryKamera
             SortByObtained = scanSettings.SortByObtained;
         }
 
-        /// <summary>
-        /// Sets the sort-by-obtained toggle via controller -- same pixel-color detection concept
-        /// as the mouse path (screen-reading doesn't depend on input method), but with the user's
-        /// own controller-mode region measurement (2026-07-04) rather than reusing the mouse-mode
-        /// region -- the mouse-mode position doesn't hold under controller mode's HUD, same lesson as
-        /// the item-count region. Toggle action per user: left stick Up moves to the sort-by-obtained
-        /// control, B confirms (the established confirm button everywhere else in this codebase --
-        /// not independently confirmed for this specific control), left stick Down returns to the grid.
-        /// </summary>
         private void SetSortByObtained(GameController controller)
         {
             using (var x = Navigation.CaptureRegion(
@@ -46,16 +37,11 @@ namespace InventoryKamera
             {
                 SaveDebugScreenshot(x, "artifacts/sortbyobtained/region");
 
-                // Reference color measured directly from controller mode's HUD (2026-07-04),
-                // replacing mouse-mode's (224, 198, 147) -- that value failed CompareColors' <10-per-
-                // channel tolerance against a live sample (212, 188, 142; R diff 12, G diff 10), which
-                // is why the toggle wasn't firing: an actually-"on" state was being misread as "off".
                 Color sortObtainedTrue = Color.FromArgb(255, 212, 188, 142);
                 Color sortObtainedStatus = x.GetPixel(x.Width / 2, x.Height / 2);
                 var sortObtained = GenshinProcesor.CompareColors(sortObtainedTrue, sortObtainedStatus);
                 Logger.Info("Sort-by-obtained pixel check: sampled={0} reference={1} matched={2} wantObtained={3}",
                     sortObtainedStatus, sortObtainedTrue, sortObtained, SortByObtained > 0);
-                // Per user (2026-07-04): base timing set explicitly to 100/200/100/500/100/200.
                 if (SortByObtained > 0 ^ sortObtained)
                 {
                     Logger.Info("Sort-by-obtained: toggling (currently {0}, want {1}).", sortObtained, SortByObtained > 0);
@@ -71,15 +57,6 @@ namespace InventoryKamera
             }
         }
 
-        /// <summary>
-        /// Clears active artifact filters via controller -- filter-active detection reused
-        /// unchanged (screen-reading, not input-method-dependent), region re-measured by the user
-        /// (2026-07-04) for controller mode's HUD. Reset action per user: D-pad Left, then L3 (left
-        /// stick click), then A to close the panel -- confirmed live (2026-07-04) that the physical
-        /// Xbox Back/View button does nothing in Genshin's UI; this game's own back/cancel action is
-        /// A, not Back (established convention throughout this codebase: "A backs out, B confirms,
-        /// everywhere").
-        /// </summary>
         private void ClearFilters(GameController controller)
         {
             using (var x = Navigation.CaptureRegion(
@@ -98,7 +75,6 @@ namespace InventoryKamera
                     Logger.Info("Artifact filters active -- clearing.");
                     using (var before = Navigation.CaptureWindow()) SaveDebugScreenshot(before, "artifacts/filters/reset_0_before");
 
-                    // Per user (2026-07-04): base timing set explicitly to 100/200/100/500/100/200.
                     controller.TapButton(Xbox360Button.Left, holdMs: ScaledControllerDelay(100));
                     Thread.Sleep(ScaledControllerDelay(200));
                     using (var afterLeft = Navigation.CaptureWindow()) SaveDebugScreenshot(afterLeft, "artifacts/filters/reset_1_afterleft");
@@ -118,8 +94,6 @@ namespace InventoryKamera
             }
         }
 
-        /// <summary>Extracts a bitmap copy of an artifact's gear-slot icon, measured with the
-        /// coordinate-picker tool (2026-07-04).</summary>
         private Bitmap GetGearSlotBitmap(Bitmap card)
         {
             return GenshinProcesor.CopyBitmap(card, new Rectangle(
@@ -129,8 +103,6 @@ namespace InventoryKamera
                 height: (int)(card.Height * 0.0333)));
         }
 
-        /// <summary>Extracts a bitmap copy of an artifact's main stat readout, measured with the
-        /// coordinate-picker tool (2026-07-04).</summary>
         private Bitmap GetMainStatBitmap(Bitmap card)
         {
             return GenshinProcesor.CopyBitmap(card, new Rectangle(
@@ -140,18 +112,10 @@ namespace InventoryKamera
                 height: (int)(card.Height * 0.0306)));
         }
 
-        // Per user (2026-07-04): the sanctify shift equals the sanctify banner's own height, since a
-        // sanctified card simply inserts the banner above Level/Substats/Locked, pushing them all
-        // down by exactly that much. Shared by GetLevelBitmap/GetSubstatsBitmap/
-        // GetLockedBitmap and DetectSanctified's own region height.
-        // Re-measured 2026-07-04 (0.0491 -> 0.0426): the first pass over-estimated the banner height,
-        // which pushed Substats' crop far enough to catch the set-bonus description line below the
-        // real stat list -- tighter measurement here fixes that overshoot.
         private double SanctifyShift = Navigation.IsNormal ? 0.0426 : 0.0349;
 
-        /// <summary>Extracts a bitmap copy of an artifact's level readout, measured with the
-        /// coordinate-picker tool (2026-07-04). <paramref name="isSanctified"/> shifts the crop down
-        /// by the sanctify banner's own height (see <see cref="SanctifyShift"/>).</summary>
+        /// <summary><paramref name="isSanctified"/> shifts the crop down by the sanctify banner's own height
+        /// (see <see cref="SanctifyShift"/>).</summary>
         private Bitmap GetLevelBitmap(Bitmap card, bool isSanctified = false)
         {
             double yShift = isSanctified ? SanctifyShift : 0.0;
@@ -162,9 +126,6 @@ namespace InventoryKamera
                 height: (int)(card.Height * 0.0306)));
         }
 
-        /// <summary>Extracts a bitmap copy of an artifact's substats block, measured with the
-        /// coordinate-picker tool (2026-07-04). Same sanctify-shift handling as
-        /// <see cref="GetLevelBitmap"/>.</summary>
         private Bitmap GetSubstatsBitmap(Bitmap card, bool isSanctified = false)
         {
             double yShift = isSanctified ? SanctifyShift : 0.0;
@@ -175,9 +136,6 @@ namespace InventoryKamera
                 height: (int)(card.Height * 0.1991)));
         }
 
-        /// <summary>Extracts a bitmap copy of an item card's lock status icon, measured with the
-        /// coordinate-picker tool (2026-07-04). Same sanctify-shift handling as
-        /// <see cref="GetLevelBitmap"/>.</summary>
         private Bitmap GetLockedBitmap(Bitmap card, bool isSanctified = false)
         {
             double yShift = isSanctified ? SanctifyShift : 0.0;
@@ -188,11 +146,6 @@ namespace InventoryKamera
                 height: (int)(card.Height * 0.0435)));
         }
 
-        /// <summary>
-        /// Tight crop of just the sanctify icon/sigil (2026-07-04, replacing the earlier wide banner
-        /// span) -- measured with the coordinate-picker tool, matching the lock-icon crop's
-        /// tightly-cropped-icon pattern rather than the wide-banner OCR approach this superseded.
-        /// </summary>
         private Bitmap GetSanctifyIconBitmap(Bitmap card)
         {
             return GenshinProcesor.CopyBitmap(card, new Rectangle(
@@ -202,17 +155,6 @@ namespace InventoryKamera
                 height: (int)(card.Height * 0.0398)));
         }
 
-        /// <summary>
-        /// Detects sanctify status from an already-captured <see cref="GetSanctifyIconBitmap"/>
-        /// crop via a single-pixel color sample (2026-07-04) -- replaces the earlier full-text OCR
-        /// check, which was the single most expensive per-item operation in the artifact scan loop
-        /// (OCR is much slower than a pixel sample, and it ran on every single item). Reuses the
-        /// mouse path's own sanctify reference color (<see cref="QueueScan"/>'s <c>sanctifiedColor</c>,
-        /// (220, 192, 255)) since it's the same in-game icon asset, just captured from a different
-        /// on-screen position -- the same reasoning already confirmed correct for the lock-icon reuse.
-        /// Logs the sampled color in case this reference doesn't hold under controller mode's
-        /// rendering, same lesson as sort-by-obtained's reference color needing remeasurement.
-        /// </summary>
         private bool DetectSanctifiedFromBitmap(Bitmap sanctifyIcon)
         {
             Color sanctifiedColor = Color.FromArgb(255, 220, 192, 255);
@@ -235,15 +177,6 @@ namespace InventoryKamera
             }
         }
 
-        /// <summary>
-        /// Ad-hoc single-item read for Phase 3 §6c artifact controller-scan development -- reads every
-        /// field the mouse path's <see cref="QueueScan"/> captures for whichever artifact is currently
-        /// selected, without any mouse clicking. Not yet wired into a full scan loop (see
-        /// <c>WeaponScraper.ScanWeapons</c> for the pattern once this is proven). Caller
-        /// must already be on the Artifacts tab. Detects sanctify status first and passes it to
-        /// Level/Substats/Locked so their shifted positions (see <see cref="SanctifyShift"/>) are used
-        /// automatically -- live-verify this actually lands correctly on a sanctified artifact.
-        /// </summary>
         public (string SetName, string GearSlot, string MainStat, int Level, bool Sanctified, string Equipped, bool Locked, string SubStatsSummary) ReadSelectedArtifactDetails()
         {
             using (var card = GetItemCard())
@@ -373,22 +306,11 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// Controller-driven artifact scan (Phase 3 §6c) -- real replacement for <see cref="ScanArtifacts"/>'s
-        /// mouse click/scroll loop, wired into <c>InventoryKamera.GatherData</c>. Takes an
-        /// already-connected <paramref name="controller"/> that's already inside Inventory (per user,
-        /// 2026-07-04: switching between Weapons/Artifacts tabs shouldn't back all the way out to the
-        /// unpaused game state and re-enter -- see <c>WeaponScraper.ScanWeapons</c>'s doc
-        /// comment for the full reasoning; <c>GatherData</c> now owns the single controller/entry
-        /// spanning both phases). Switches to Artifacts, sets sort-by-obtained and clears filters
-        /// (<see cref="SetSortByObtained"/>/<see cref="ClearFilters"/>, both
-        /// live-verified 2026-07-04), then repeatedly reads the selected item's card and advances with
-        /// a single left-stick push to the Right (per user, confirmed to work the same way as weapons).
-        /// UNVERIFIED assumptions carried over from weapons without being independently reconfirmed for
-        /// Artifacts: end-of-list behavior, and that <see cref="InventoryScraper.ScanItemCount"/>'s
-        /// weapon-measured region also correctly reads the Artifacts count label (plausible since it's
-        /// a shared HUD element, but not directly confirmed). No sort-MODE selection, i.e. Level/
-        /// Quality/Type (see <see cref="QueueScan"/>'s own comment) -- scans in whatever
-        /// order the grid is currently in, filtering without early-stop.
+        /// Takes an already-connected <paramref name="controller"/> that's already inside Inventory.
+        /// Switches to Artifacts, sets sort-by-obtained and clears filters, then repeatedly reads
+        /// the selected item's card and advances with a single left-stick push to the Right. No
+        /// sort-MODE selection, i.e. Level/ Quality/Type (see <see cref="QueueScan"/>'s own comment)
+        /// -- scans in whatever order the grid is currently in, filtering without early-stop.
         /// </summary>
         /// <param name="knownCurrentTab">See <see cref="InventoryScraper.SwitchToTab"/> --
         /// pass the previous controller-driven phase's returned tab (e.g. "Weapons") to skip
@@ -405,10 +327,7 @@ namespace InventoryKamera
 
             // Mouse-mode's ScanArtifacts() caps the scan to SortByObtained * fullPage items when
             // that setting is active (fullPage = cols*rows from GetPageOfItems' blob detection,
-            // "only scan the N most-recently-obtained pages"). Controller mode doesn't do that
-            // grid detection, so per user (2026-07-04): fullPage is replaced with a fixed 10
-            // (controller mode's per-row artifact count), i.e. SortByObtained now means "N rows of
-            // most-recently-obtained artifacts" rather than "N full multi-row screens".
+            // "only scan the N most-recently-obtained pages").
             const int artifactsPerRow = 10;
             if (SortByObtained > 0 && SortByObtained * artifactsPerRow <= artifactCount)
             {
@@ -433,10 +352,6 @@ namespace InventoryKamera
 
                 if (scanned >= artifactCount) break;
 
-                // Per user (2026-07-04): bumped from 80/100 -> 100/150 -- after the sanctify
-                // check switched from OCR to a pixel sample, the removed OCR time turned out to
-                // have been accidentally giving Genshin's selection-change animation enough room
-                // to finish, and items started getting skipped without it.
                 controller.MoveStep(GameController.MenuDirection.Right,
                     holdMs: ScaledControllerDelay(100), settleMs: ScaledControllerDelay(150));
             }

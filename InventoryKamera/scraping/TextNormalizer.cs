@@ -7,12 +7,7 @@ namespace InventoryKamera
 {
     /// <summary>
     /// Fuzzy-matches noisy OCR text against the game's lookup data (gear slots/stats/elements/
-    /// weapons/artifact sets/characters/materials). Extracted from <see cref="GenshinProcesor"/>'s
-    /// "Element Searching" region (Phase 2 §2.1) as pure functions of <c>(data, input)</c>, same
-    /// reasoning as <see cref="LookupService"/>: <c>GenshinProcesor.ReloadData()</c> reassigns its
-    /// lookup dictionaries every scan, so a service capturing them at construction would go stale.
-    /// <c>GenshinProcesor</c>'s existing <c>FindClosestX</c> methods now forward here, passing their
-    /// current static fields each call.
+    /// weapons/artifact sets/characters/materials).
     /// </summary>
     internal static class TextNormalizer
     {
@@ -121,12 +116,6 @@ namespace InventoryKamera
             return targets.TryGetValue(source, out value) ? (string)value["GOOD"] : source;
         }
 
-        /// <summary>
-        /// Fuzzy-matches <paramref name="source"/> against a flat set of candidate strings (not a
-        /// name-to-value lookup dictionary like the other <c>FindClosestX</c> methods) -- exposed
-        /// (rather than the usual <c>private</c>) for ad-hoc matching against small hardcoded lists
-        /// that don't warrant their own lookup dictionary, e.g. Phase 3 §6c's inventory tab names.
-        /// </summary>
         internal static string FindClosestInList(string source, HashSet<string> targets, double minConfidence = 80)
         {
             if (targets.Contains(source)) return source;

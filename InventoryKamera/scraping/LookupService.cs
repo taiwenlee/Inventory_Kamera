@@ -3,18 +3,6 @@ using System.Collections.Generic;
 
 namespace InventoryKamera
 {
-    /// <summary>
-    /// Validity checks against the game's lookup data (characters/weapons/artifacts/materials/stats).
-    /// Extracted from <see cref="GenshinProcesor"/> (Phase 2 §2.1) as pure functions of
-    /// <c>(data, input)</c> rather than an injected/stateful service: <c>GenshinProcesor.ReloadData()</c>
-    /// *reassigns* its lookup dictionaries each scan (a fresh <see cref="Dictionary{TKey,TValue}"/>
-    /// object, not an in-place mutation), so a service that captured them in a constructor would go
-    /// stale after the first reload. Taking them as parameters sidesteps that entirely — same
-    /// stateless-static-class shape as <see cref="ImageProcessing"/> from Phase 1, appropriate here
-    /// because none of these checks need any state of their own once the data is explicit.
-    /// <c>GenshinProcesor</c>'s existing <c>IsValidX</c> methods now forward here, passing their
-    /// current static fields each call (always fresh, no staleness risk).
-    /// </summary>
     internal static class LookupService
     {
         internal static bool IsValidSetName(string setName, Dictionary<string, JObject> artifacts)

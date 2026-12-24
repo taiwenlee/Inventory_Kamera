@@ -6,9 +6,9 @@ using Xunit;
 namespace InventoryKamera.Tests
 {
     /// <summary>
-    /// ScanViewModel owns real observable state for the counter group (Phase 2 §2.5, first MVVM
-    /// slice) -- unlike the rest of IScanProgressReporter, which still bridges to UserInterface's
-    /// Control.Invoke calls, this part has no WinForms dependency and is directly testable.
+    /// ScanViewModel owns real observable state for the counter group -- unlike the rest of
+    /// IScanProgressReporter, which still bridges to UserInterface's Control.Invoke calls, this part
+    /// has no WinForms dependency and is directly testable.
     /// </summary>
     public class ScanViewModelTests
     {
@@ -211,10 +211,9 @@ namespace InventoryKamera.Tests
         [Fact]
         public void CloneGearImage_ReturnsAnIndependentCopyThatSurvivesReplace()
         {
-            // Regression test: a live scan's worker pool runs multiple threads concurrently, any of
-            // which can replace scanViewModel's gear image at any time. A renderer holding a shared
-            // reference (instead of its own clone) could end up painting a disposed Bitmap, which
-            // WinForms renders as a white box with red X's -- CloneGearImage() is the fix.
+            // A renderer holding a shared reference (instead of its own clone) could end up painting
+            // a disposed Bitmap, which WinForms renders as a white box with red X's --
+            // CloneGearImage() is the fix.
             var viewModel = new ScanViewModel();
             using var first = MakeSolidColor(4, 4, Color.Red);
             using var second = MakeSolidColor(4, 4, Color.Blue);

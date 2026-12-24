@@ -4,12 +4,7 @@ namespace InventoryKamera
 {
     /// <summary>
     /// The scan-progress-reporting surface scan logic calls into during a scan, behind an injectable
-    /// seam instead of the concrete static <see cref="UserInterface"/> WinForms class (Phase 2 §2.5).
-    /// <see cref="ScanViewModel"/> is the only implementation: most methods still delegate straight to
-    /// <see cref="UserInterface"/>'s direct <c>Control.Invoke</c> writes, but it owns real observable
-    /// state for the counter group as the first slice of the larger MVVM redesign -- see the plan
-    /// doc's §2.5 sequencing note for why the rest is being carved out incrementally instead of all at
-    /// once.
+    /// seam instead of the concrete static <see cref="UserInterface"/> WinForms class.
     /// </summary>
     internal interface IScanProgressReporter
     {
@@ -41,11 +36,11 @@ namespace InventoryKamera
         void ResetAll();
 
         /// <summary>
-        /// Surfaces a low-confidence OCR result for inline user correction (Phase 3 §3.3). Blocks the
-        /// calling (scan) thread until the user resolves it; returns <paramref name="recognizedText"/>
-        /// unchanged if nothing is subscribed (e.g. running headless/under test) or the user declines
-        /// to correct it, so callers can always trust the return value the same way they'd trust a
-        /// direct OCR result.
+        /// Surfaces a low-confidence OCR result for inline user correction. Blocks the calling
+        /// (scan) thread until the user resolves it; returns <paramref name="recognizedText"/>
+        /// unchanged if nothing is subscribed (e.g. running headless/under test) or the user
+        /// declines to correct it, so callers can always trust the return value the same way they'd
+        /// trust a direct OCR result.
         /// </summary>
         string RequestCorrection(Bitmap image, string recognizedText, float confidencePercent, string fieldLabel);
 

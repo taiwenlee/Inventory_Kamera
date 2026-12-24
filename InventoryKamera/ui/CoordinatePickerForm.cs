@@ -8,13 +8,9 @@ using System.Windows.Forms;
 namespace InventoryKamera.ui
 {
     /// <summary>
-    /// Phase 3 §6c region-calibration helper: load a saved capture (e.g.
-    /// <c>logging/SelectedWeaponDetailsCard.png</c>), drag a rectangle over it, and get the region
-    /// back as percentage coordinates — both window-relative (<c>Navigation.GetWidth()</c> style)
-    /// and image-relative (<c>card.Width</c> style) — as a copy-ready C# snippet. Replaces the
-    /// guess-percentages → run test → send screenshot → adjust loop for tuning OCR crop regions.
-    /// Built entirely in code rather than via the WinForms Designer surface, same as
-    /// <see cref="OcrCorrectionForm"/> and for the same reason (MODERNIZATION_PLAN.md §3.0).
+    /// Replaces the guess-percentages → run test → send screenshot → adjust loop for tuning OCR crop
+    /// regions. Built entirely in code rather than via the WinForms Designer surface, same as <see
+    /// cref="OcrCorrectionForm"/> and for the same reason.
     /// </summary>
     internal sealed class CoordinatePickerForm : Form
     {

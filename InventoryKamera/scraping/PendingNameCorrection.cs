@@ -3,12 +3,12 @@ using System;
 namespace InventoryKamera
 {
     /// <summary>
-    /// Describes a low-confidence identifying-name OCR result (weapon name / artifact set name) whose
-    /// correction dialog is deferred until the whole scan finishes rather than shown mid-scan (Phase 3
-    /// §3.3, deferred-correction revision). The scraper produces one of these alongside the record it
-    /// built from the raw best-guess; <see cref="GameScanner"/> enqueues it via
-    /// <see cref="IScanProgressReporter.EnqueueCorrection"/> and, once every scan phase is done,
-    /// <see cref="IScanProgressReporter.FlushDeferredCorrections"/> shows the dialogs back-to-back and
+    /// Describes a low-confidence identifying-name OCR result (weapon name / artifact set name)
+    /// whose correction dialog is deferred until the whole scan finishes rather than shown mid-scan.
+    /// The scraper produces one of these alongside the record it built from the raw best-guess; <see
+    /// cref="GameScanner"/> enqueues it via <see cref="IScanProgressReporter.EnqueueCorrection"/>
+    /// and, once every scan phase is done, <see
+    /// cref="IScanProgressReporter.FlushDeferredCorrections"/> shows the dialogs back-to-back and
     /// invokes each apply callback.
     ///
     /// <para><see cref="Resolve"/> turns the user's corrected free text into a canonical value (via the

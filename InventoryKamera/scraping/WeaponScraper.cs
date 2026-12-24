@@ -55,13 +55,11 @@ namespace InventoryKamera
             bool belowRarity = GetQuality(name) < scanSettings.MinimumWeaponRarity;
             bool belowLevel = ScanLevel(level, ref a) < scanSettings.MinimumWeaponLevel;
 
-            // Safe as of 2026-07-04: ScanWeapons sorts by level/quality before scanning
-            // (SetSortMode, confirmed live-working), so a below-threshold item guarantees
-            // every later item is too, matching QueueScan's (mouse path) own precondition. Only trust
-            // that guarantee -- and stop the whole scan on the first below-threshold item -- when
-            // SetSortMode actually confirmed the sort; otherwise (e.g. the sort-mode OCR
+            // Only trust that guarantee -- and stop the whole scan on the first below-threshold item
+            // -- when SetSortMode actually confirmed the sort; otherwise (e.g. the sort-mode OCR
             // read failed) still filter this one item out below, but keep scanning the rest of the
-            // (potentially unsorted) grid instead of assuming everything after it is also below threshold.
+            // (potentially unsorted) grid instead of assuming everything after it is also below
+            // threshold.
             StopScanning = sortModeConfirmed && ((SortByLevel && belowLevel) || (!SortByLevel && belowRarity));
 
             if (StopScanning || belowRarity || belowLevel)
@@ -85,14 +83,12 @@ namespace InventoryKamera
             GameScanner.workerChannel.Writer.TryWrite(new OCRImageCollection(weaponImages, "weapon", id));
         }
 
-        // Fixed dropdown order per user (2026-07-04): Level, Quality, Type.
         private static readonly string[] SortModeNames = { "Level", "Quality", "Type" };
 
         /// <summary>
-        /// Reads the currently selected sort mode from the collapsed dropdown button (region measured
-        /// with the coordinate-picker tool, 2026-07-04) and fuzzy-matches it against
-        /// <see cref="SortModeNames"/>. Must be called while on the Weapons tab with the dropdown
-        /// closed. Returns null if no confident match.
+        /// Reads the currently selected sort mode from the collapsed dropdown button and
+        /// fuzzy-matches it against <see cref="SortModeNames"/>. Must be called while on the Weapons
+        /// tab with the dropdown closed. Returns null if no confident match.
         /// </summary>
         private string DetectCurrentSortMode()
         {
@@ -159,13 +155,10 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// Sets the weapon list's sort mode via controller (per user, 2026-07-04, live-tested
-        /// working): D-pad Down opens the dropdown, the left stick moves the highlighted selection
-        /// up/down within it, B confirms/closes it (the established confirm button everywhere else in
-        /// this codebase). No-ops if already on <paramref name="targetMode"/>. Assumes the dropdown
-        /// opens with the currently-active mode pre-highlighted, so the up/down step count can be
-        /// computed from <see cref="DetectCurrentSortMode"/>'s result -- confirmed live
-        /// rather than just assumed. If detection fails (no confident OCR match), skips sorting
+        /// Sets the weapon list's sort mode via controller: D-pad Down opens the dropdown, the left
+        /// stick moves the highlighted selection up/down within it, B confirms/closes it (the
+        /// established confirm button everywhere else in this codebase). No-ops if already on
+        /// <paramref name="targetMode"/>. If detection fails (no confident OCR match), skips sorting
         /// entirely rather than guessing a direction.
         /// </summary>
         /// <returns>True if the sort mode is confirmed to already match or was successfully changed to
@@ -203,26 +196,6 @@ namespace InventoryKamera
             return true;
         }
 
-        /// <summary>
-        /// Controller-driven weapon scan (Phase 3 §6c) -- real replacement for <see cref="ScanWeapons"/>'s
-        /// mouse click/scroll loop, wired into <c>InventoryKamera.GatherData</c>. Takes an
-        /// already-connected <paramref name="controller"/> that's already inside Inventory (per user,
-        /// 2026-07-04: switching between Weapons/Artifacts tabs shouldn't back all the way out to the
-        /// unpaused game state and re-enter -- <c>GatherData</c> now owns one <see cref="GameController"/>
-        /// and one <see cref="InventoryScraper.EnterInventory"/> call spanning every
-        /// controller-driven scan phase, with each phase just switching tabs via
-        /// <see cref="InventoryScraper.SwitchToTab"/> instead of a full exit/re-entry).
-        /// Switches to Weapons, then repeatedly reads the selected item's card and advances to the next
-        /// item with a single left-stick push to the Right -- per user (2026-07-03, live-tested), the
-        /// grid auto-advances/wraps to the next item in inventory order on its own, including across row
-        /// boundaries, so no column/row bookkeeping is needed (an earlier Down+Left-to-column-0 manual
-        /// wrap scheme, never live-tested past 3 sequential items, has been removed).
-        /// STILL UNVERIFIED: end-of-list behavior for the last partial row/end of inventory, and
-        /// <see cref="SetSortMode"/>'s pre-highlighted-dropdown assumption. Sorts by
-        /// Level or Quality first (matching <see cref="SortByLevel"/>, the same flag the mouse path
-        /// uses) via <see cref="SetSortMode"/> (2026-07-04), which is what makes
-        /// <see cref="QueueScan"/>'s early-stop-on-threshold safe again.
-        /// </summary>
         /// <returns>The tab actually active once this method returns ("Weapons" on a normal run, or
         /// whatever <paramref name="knownCurrentTab"/> was if tab detection failed and switching had
         /// to be skipped) -- pass this into the next controller-driven phase's own call so it can skip
@@ -258,17 +231,6 @@ namespace InventoryKamera
 
                 if (scanned >= weaponCount) break;
 
-                // Per user (2026-07-03, live-tested): the grid auto-advances to the next item in
-                // inventory order on its own, including across row boundaries -- a single left
-                // stick push to the Right is all that's needed. Supersedes an earlier, never-live-
-                // tested Down+Left-to-column-0 manual row-wrap scheme (and the column/
-                // GetPageOfItems bookkeeping it needed). Timing is scaled by the app's existing
-                // scan-speed setting via ScaledControllerDelay (2026-07-04) rather than fixed --
-                // see that method's doc comment for the base values and the Fast-tier reasoning.
-                // An extra fixed animation-settle wait was tried here (2026-07-04, for the
-                // lock-icon check's benefit) and reverted -- measured as the direct cause of a
-                // significant scan slowdown, so MoveStep's own settle is relied on alone. If lock
-                // status proves unreliable live, that's the first place to look again.
                 controller.MoveStep(GameController.MenuDirection.Right,
                     holdMs: ScaledControllerDelay(80), settleMs: ScaledControllerDelay(100));
             }
@@ -286,8 +248,6 @@ namespace InventoryKamera
             return "Weapons";
         }
 
-        /// <summary>Extracts a bitmap copy of the weapon level readout, measured with the
-        /// coordinate-picker tool (2026-07-03).</summary>
         Bitmap GetLevelBitmap(Bitmap card)
         {
             return GenshinProcesor.CopyBitmap(card,
@@ -298,8 +258,6 @@ namespace InventoryKamera
                     height: (int)(card.Height * 0.0352)));
         }
 
-        /// <summary>Extracts a bitmap copy of the weapon refinement rank readout, measured with the
-        /// coordinate-picker tool (2026-07-03).</summary>
         Bitmap GetRefinementBitmap(Bitmap card)
         {
             return GenshinProcesor.CopyBitmap(card,
@@ -310,10 +268,6 @@ namespace InventoryKamera
                     height: (int)(card.Height * 0.0324)));
         }
 
-        /// <summary>Extracts a bitmap copy of an item card's lock status icon, measured with the
-        /// coordinate-picker tool (2026-07-04). Uses the same lock-color pixel check
-        /// (<c>CatalogueFromBitmapsAsync</c>'s <c>lockedColor</c>/<c>CompareColors</c> at pixel
-        /// (5,5)) as the in-game lock badge asset elsewhere in this codebase.</summary>
         Bitmap GetLockedBitmap(Bitmap card)
         {
             return GenshinProcesor.CopyBitmap(card,
@@ -399,13 +353,8 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// Weapon name recognition (Phase 3 §3.3) since a misread name silently corrupts export data --
-        /// unlike <see cref="ScanEnchancementOreName"/> (fed dozens of times per scan by enhancement
-        /// fodder), this runs once per weapon actually being cataloged. Returns the raw best-guess name
-        /// immediately; if it's below the confidence threshold, it also returns a
-        /// <see cref="PendingNameCorrection"/> so the correction dialog can be deferred to the end of
-        /// the scan instead of interrupting the click/scroll loop mid-scan. Returns a null pending when
-        /// the recognition is confident enough to need no correction.
+        /// Returns the best-guess weapon name, plus a <see cref="PendingNameCorrection"/> when confidence is
+        /// below the threshold so it can be corrected after the scan.
         /// </summary>
         private (string name, PendingNameCorrection pending) ScanWeaponNameDeferred(Bitmap nameBitmap)
         {

@@ -65,16 +65,6 @@ namespace InventoryKamera
 			}
 		}
 
-		/// <summary>
-		/// Skirk passive buff fix -- per user (2026-07-05), her kit grants +1 Skill talent level to
-		/// the whole active team whenever that team (the first 4 scanned characters, matching
-		/// <see cref="ApplyTartagliaFix"/>'s own team-position convention) is composed entirely of
-		/// Hydro and Cryo characters, which the raw scanned talent level doesn't reflect. Unlike
-		/// Tartaglia's fix, there's no ascension requirement, and there's no self-only fallback for an
-		/// off-team Skirk -- her buff simply doesn't apply if she isn't one of the first 4. Stacks
-		/// additively with any other active team buff on the same talent (only Tartaglia's exists
-		/// today, and it targets a different talent, "auto", so there's no actual overlap yet).
-		/// </summary>
 		private void ApplySkirkFix(List<Character> Characters)
 		{
 			if (Characters.Count < 4) return;
@@ -96,33 +86,28 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Controller-driven character scan (Phase 3 §6c), batched by sub-tab across the whole roster
-		/// instead of per-character. Per user design decision (2026-07-05): switching the character
-		/// screen's sub-tab (left-stick up/down; full order is Attributes, Weapons, Artifacts,
-		/// Constellations, Talents, Profile) pays a real UI transition-animation cost, while advancing
-		/// between characters (right shoulder button, mirroring how
-		/// <see cref="InventoryScraper.SwitchToTab"/> cycles inventory tabs with LB/RB)
-		/// does not. Interleaving sub-tabs per character would pay that animation cost repeatedly per
-		/// character; this instead pays it exactly twice for the whole scan (Attributes to
-		/// Constellations, a 3-step move past Weapons/Artifacts; Constellations to Talents, 1 step),
-		/// independent of roster size -- at the cost of doing 3 full passes over the roster instead of
-		/// 1. That trade favors batching since shoulder-tap advance is the cheap, already-fast-tuned
-		/// primitive elsewhere (see <see cref="WeaponScraper.ScanWeapons"/>). Weapons and
-		/// Artifacts sub-tabs are only transited through, never scanned, from this method (equipped
-		/// gear is already covered by <see cref="WeaponScraper"/>/<see cref="ArtifactScraper"/>'s own
-		/// controller scans).
-		/// No dedicated rewind-to-start step exists between phases (per user, 2026-07-05): a full
-		/// scan's cursor is already back on the first character after Phase 1's wraparound detection,
-		/// so Phase 2/3 just read forward again (which wraps around for free, since count equals the
-		/// whole roster). A partial scan's cursor instead sits one character past the last one
-		/// scanned (no wraparound, since the roster has more characters left over) -- Phase 2 reads
-		/// backward from there (<see cref="ScanRosterBackward"/>) to reach the same characters a
+		/// Controller-driven character scan, batched by sub-tab across the whole roster instead of
+		/// per-character. Interleaving sub-tabs per character would pay that animation cost
+		/// repeatedly per character; this instead pays it exactly twice for the whole scan
+		/// (Attributes to Constellations, a 3-step move past Weapons/Artifacts; Constellations to
+		/// Talents, 1 step), independent of roster size -- at the cost of doing 3 full passes over
+		/// the roster instead of 1. That trade favors batching since shoulder-tap advance is the
+		/// cheap, already-fast-tuned primitive elsewhere (see <see
+		/// cref="WeaponScraper.ScanWeapons"/>). Weapons and Artifacts sub-tabs are only transited
+		/// through, never scanned, from this method (equipped gear is already covered by <see
+		/// cref="WeaponScraper"/>/<see cref="ArtifactScraper"/>'s own controller scans). No
+		/// dedicated rewind-to-start step exists between phases: a full scan's cursor is already
+		/// back on the first character after Phase 1's wraparound detection, so Phase 2/3 just read
+		/// forward again (which wraps around for free, since count equals the whole roster). A
+		/// partial scan's cursor instead sits one character past the last one scanned (no
+		/// wraparound, since the roster has more characters left over) -- Phase 2 reads backward
+		/// from there (<see cref="ScanRosterBackward"/>) to reach the same characters a
 		/// rewind-then-forward pass would, in half the shoulder taps, which conveniently leaves the
-		/// cursor back on the first character for Phase 3 to read forward
-		/// (<see cref="ScanRosterForward"/>) same as the full-scan case.
-		/// Constellation-node navigation and talent reading each get their own controller-native
-		/// method (<see cref="ScanConstellations"/>/<see cref="ScanTalents"/>)
-		/// rather than reusing the mouse path's per-node click loop.
+		/// cursor back on the first character for Phase 3 to read forward (<see
+		/// cref="ScanRosterForward"/>) same as the full-scan case. Constellation-node navigation and
+		/// talent reading each get their own controller-native method (<see
+		/// cref="ScanConstellations"/>/<see cref="ScanTalents"/>) rather than reusing the mouse
+		/// path's per-node click loop.
 		/// <paramref name="Characters"/> is scanned up to <see cref="NumOfCharToScan"/> entries (0 =
 		/// whole roster).
 		/// </summary>
@@ -134,14 +119,6 @@ namespace InventoryKamera
 
 			EnterCharacterMenu(controller);
 
-			// Per user (2026-07-05): the Character menu always opens on the Attributes sub-tab
-			// regardless of what was open last time, so no reset-to-known-position step is needed
-			// here. Also per user: unlike the pause-menu tab bar, this sub-tab control is
-			// unbounded/circular (Up from Attributes wraps around to Profile, the last sub-tab, not
-			// clamped) -- the clamped-control "over-shoot is harmless" idiom used elsewhere
-			// (GameController.MashBack, an earlier version of this method) does NOT apply here and
-			// would actively misnavigate.
-			// --- Phase 1: Attributes (name, element, level) for the whole roster ---
 			string firstName = null;
 			var scanned = new HashSet<string>();
 
@@ -151,15 +128,6 @@ namespace InventoryKamera
 			// than were scanned so no wraparound happened). Drives Phase 2's read direction below.
 			bool endedAtFirstCharacter = false;
 
-			// Physical shoulder-tap gap between consecutive recorded characters -- NOT assumed to be
-			// 1. Per user (2026-07-05, live-tested): a manequin slot (no constellation page to enter)
-			// sitting between recorded characters caused Phase 2 to land on it and press confirm,
-			// which closed the whole Character menu -- tracing back to Phase 2/3 assuming 1 shoulder
-			// tap always equals 1 recorded character, when a manequin (or a duplicate-name repeat)
-			// consumes a tap without being recorded into Characters. gapsBeforeEach[i] is the tap
-			// count from Characters[i-1] (or the scan's starting position, for i==0, always 0) to
-			// reach Characters[i] -- replayed exactly by ScanRosterForward/ScanRosterBackward below
-			// instead of a uniform single-tap assumption.
 			var gapsBeforeEach = new List<int>();
 			int gapSinceLastRecorded = 0;
 			int wrapGap = 0; // taps from the last recorded character back to the first, once wrapped
@@ -277,11 +245,8 @@ namespace InventoryKamera
 			int count = Characters.Count;
 			if (count == 0) return;
 
-			// Per user (2026-07-05): a cancel request during Phase 1 was respected (the loop above
-			// already checks it), but Phase 2/3 never checked it at all, so a cancel mid-scan
-			// silently kept running the full Constellations/Talents passes over every character
-			// already recorded instead of stopping. If Phase 1 itself was cancelled, skip straight to
-			// the Tartaglia fix on whatever was scanned rather than starting Phase 2/3 at all.
+			// If Phase 1 itself was cancelled, skip straight to the Tartaglia fix on whatever was
+			// scanned rather than starting Phase 2/3 at all.
 			if (GameScanner.CancelRequested)
 			{
 				ApplyTartagliaFix(Characters);
@@ -298,10 +263,6 @@ namespace InventoryKamera
 			// the last one scanned (partial scan or cancel, via whatever accrued since).
 			int gapAfterLast = endedAtFirstCharacter ? wrapGap : gapSinceLastRecorded;
 
-			// --- Phase 2: Constellations for the whole roster ---
-			// Per user (2026-07-05): the full sub-tab order is Attributes, Weapons, Artifacts,
-			// Constellations, Talents, Profile -- Constellations is 3 stops down from Attributes, not
-			// 1 (Weapons and Artifacts sit between them).
 			controller.Move(GameController.MenuDirection.Down, 3,
 				holdMs: InventoryScraper.ScaledControllerDelay(150), settleMs: InventoryScraper.ScaledControllerDelay(150));
 
@@ -312,8 +273,6 @@ namespace InventoryKamera
 				// scan. See VerifyOnExpectedCharacter.
 				if (!VerifyOnExpectedCharacter(character, "Constellation")) return false;
 
-				// Per user (2026-07-05): greedy (C6-first, read backward) mode only for 4-star
-				// characters so far -- see IsFourStarCharacter/ScanConstellationsGreedy.
 				character.Constellation = IsFourStarCharacter(character)
 					? ScanConstellationsGreedy(controller, character)
 					: ScanConstellations(controller, character);
@@ -321,11 +280,6 @@ namespace InventoryKamera
 				return true;
 			}
 
-			// Per user (2026-07-05): no rewind step -- a full scan's cursor is already sitting on the
-			// first character (read forward, which returns to the start again via wrapGap, gap-aware
-			// rather than assuming count taps), and a partial scan's cursor instead sits gapAfterLast
-			// characters past the last one scanned, so reading backward from there reaches the same
-			// characters a rewind-then-forward pass would, for far fewer shoulder taps.
 			List<int> skipped = endedAtFirstCharacter
 				? ScanRosterForward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation)
 				: ScanRosterBackward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation);
@@ -375,11 +329,6 @@ namespace InventoryKamera
 			ApplySkirkFix(Characters);
 		}
 
-		/// <summary>
-		/// Advances <paramref name="taps"/> times in one direction, one shoulder-button tap at a time
-		/// (never a single multi-position jump), matching how <see cref="ScanCharacters"/>'s
-		/// Phase 1 measured each gap the same way.
-		/// </summary>
 		private void AdvanceRoster(GameController controller, Xbox360Button button, int taps)
 		{
 			for (int t = 0; t < taps; t++)
@@ -390,14 +339,14 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Runs <paramref name="scanCharacter"/> once per character in <paramref name="characters"/>,
-		/// assuming the cursor is already sitting on the first one, advancing forward (right shoulder)
-		/// by the exact physical gap to the next character after each read -- <paramref
-		/// name="gapsBeforeEach"/>[i] is the gap consumed to reach <paramref name="characters"/>[i]
-		/// (see <see cref="ScanCharacters"/>'s Phase 1 for how it's measured), reused
-		/// here to advance from character i to i+1. After the last character, advances by <paramref
-		/// name="gapAfterLast"/> if given (used when the following phase also needs the cursor back
-		/// at the start), or not at all if null (the last phase needs no such trailing move).
+		/// Runs <paramref name="scanCharacter"/> once per character in <paramref
+		/// name="characters"/>, assuming the cursor is already sitting on the first one, advancing
+		/// forward (right shoulder) by the exact physical gap to the next character after each read
+		/// -- <paramref name="gapsBeforeEach"/>[i] is the gap consumed to reach <paramref
+		/// name="characters"/>[i], reused here to advance from character i to i+1. After the last
+		/// character, advances by <paramref name="gapAfterLast"/> if given (used when the following
+		/// phase also needs the cursor back at the start), or not at all if null (the last phase
+		/// needs no such trailing move).
 		/// </summary>
 		private List<int> ScanRosterForward(GameController controller, List<Character> characters, List<int> gapsBeforeEach, int? gapAfterLast, Func<Character, bool> scanCharacter)
 		{
@@ -407,8 +356,6 @@ namespace InventoryKamera
 			{
 				if (!scanCharacter(characters[i])) skipped.Add(i);
 
-				// Per user (2026-07-05): a cancel request during Phase 2/3 previously went
-				// unchecked, silently finishing the whole roster pass instead of stopping.
 				if (GameScanner.CancelRequested)
 				{
 					Logger.Info("Stopping character scan: cancel requested");
@@ -441,8 +388,6 @@ namespace InventoryKamera
 				AdvanceRoster(controller, Xbox360Button.LeftShoulder, gap);
 				if (!scanCharacter(characters[i])) skipped.Add(i);
 
-				// Per user (2026-07-05): a cancel request during Phase 2/3 previously went
-				// unchecked, silently finishing the whole roster pass instead of stopping.
 				if (GameScanner.CancelRequested)
 				{
 					Logger.Info("Stopping character scan: cancel requested");
@@ -490,18 +435,15 @@ namespace InventoryKamera
 
 		/// <summary>
 		/// Opens Genshin's pause menu and navigates the controller-mode tab bar to the Character
-		/// screen (grid position [2,1] in the 4-wide x 5-tall tab grid, per MODERNIZATION_PLAN.md §6c,
-		/// 2026-07-05), then confirms with B (Genshin's confirm/select button -- A backs out/cancels,
-		/// confirmed 2026-07-05).
-		/// Unlike the Inventory sub-tab row (which does remember its last-viewed tab, see
-		/// <see cref="InventoryScraper.SwitchToTab"/>), the pause menu's own top-level tab bar resets
-		/// to [0,0] every time it's opened fresh from gameplay -- so Move(Right,2) then Move(Down,1)
-		/// from [0,0] is always correct here, provided this is entered from the unpaused free-roam
-		/// state. The caller guarantees that: characters run in the same single controller session as
-		/// the inventory phases (Phase 3 §6c, revised 2026-07-07 -- no more per-phase disconnect), and
-		/// <c>InventoryKamera.GatherData</c> explicitly backs out to free-roam (MashBack + a generous
-		/// settle wait) before this runs when an inventory phase preceded it. The leading Escape +
-		/// MashBack below are a belt-and-suspenders reset on top of that.
+		/// screen, then confirms with B. Unlike the Inventory sub-tab row (which does remember its
+		/// last-viewed tab, see <see cref="InventoryScraper.SwitchToTab"/>), the pause menu's own
+		/// top-level tab bar resets to [0,0] every time it's opened fresh from gameplay -- so
+		/// Move(Right,2) then Move(Down,1) from [0,0] is always correct here, provided this is
+		/// entered from the unpaused free-roam state. The caller guarantees that: characters run in
+		/// the same single controller session as the inventory phases, and
+		/// <c>InventoryKamera.GatherData</c> explicitly backs out to free-roam (MashBack + a
+		/// generous settle wait) before this runs when an inventory phase preceded it. The leading
+		/// Escape + MashBack below are a belt-and-suspenders reset on top of that.
 		/// </summary>
 		private void EnterCharacterMenu(GameController controller)
 		{
@@ -558,9 +500,8 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// The always-visible name/element header region on the Character screen. Shared by
-		/// <see cref="ScanNameAndElement"/>'s OCR read and Phase 1's per-character attributes
-		/// screenshot. Measured (2026-07-05) with <c>ui/CoordinatePickerForm.cs</c>.
+		/// The always-visible name/element header region on the Character screen. Shared by <see
+		/// cref="ScanNameAndElement"/>'s OCR read and Phase 1's per-character attributes screenshot.
 		/// </summary>
 		private static Rectangle NameElementRegion() => new RECT(
 			Left:   (int)( 0.0941 * Navigation.GetWidth() ),
@@ -615,15 +556,11 @@ namespace InventoryKamera
 		/// </summary>
 		private void ApplyConstellationTalentScaling(Character character)
 		{
-			// Pyro Traveler's own constellation scan can't be trusted (per user, 2026-07-05): the
-			// secondary constellations that grant +3 to a talent are visually embedded in the same 6
-			// nodes as the base unlocks, so ScanConstellations can misreport a
-			// lower-constellation Pyro Traveler as C6. Per user: default to assuming C0 and infer the
-			// real constellation instead from the raw scanned talent levels -- a Skill level of 11+
-			// is only reachable if the C3-equivalent +3 Skill bonus is active, and a Burst level of
-			// 11+ only if the C5-equivalent +3 Burst bonus is active (unlocks are sequential, so
-			// Burst>=11 implies the Skill bonus is active too). This replaces, rather than
-			// supplements, the generic scanned-Constellation-based discount below for this character.
+			// Pyro Traveler's own constellation scan can't be trusted: the secondary constellations
+			// that grant +3 to a talent are visually embedded in the same 6 nodes as the base
+			// unlocks, so ScanConstellations can misreport a lower-constellation Pyro Traveler as
+			// C6. This replaces, rather than supplements, the generic scanned-Constellation-based
+			// discount below for this character.
 			if (character.NameGOOD.Contains("Traveler") && character.Element?.ToLower() == "pyro")
 			{
 				int constellation = 0;
@@ -750,16 +687,14 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Reads the always-visible name/element region on the Attributes sub-tab. Region re-measured
-		/// (2026-07-05) with <c>ui/CoordinatePickerForm.cs</c> against a two-line wrapped name.
-		/// Returns the raw OCR text from the final attempt (name and
-		/// element are read from one combined OCR string, so callers can surface it in a failure
-		/// message to show what was actually read).
+		/// Reads the always-visible name/element region on the Attributes sub-tab. Returns the raw
+		/// OCR text from the final attempt (name and element are read from one combined OCR string,
+		/// so callers can surface it in a failure message to show what was actually read).
 		/// </summary>
 		private string ScanNameAndElement(ref string name, ref string element)
 		{
 			const int maxAttempts = 20;
-			int attempts = 0; // reduced from 75 per user (2026-07-05) -- 75 retries at Speed.Fast was too slow when parsing genuinely fails
+			int attempts = 0;
 			Rectangle region = NameElementRegion();
 			string rawText = "";
 
@@ -785,15 +720,6 @@ namespace InventoryKamera
 
 						// Search for element and character name in block
 
-						// Long name characters might look like
-						// <Element>   <First Name>
-						// /           <Last Name>
-						// Per user (2026-07-05, live screenshot): the wrapped case's first line holds
-						// BOTH the element and the first word of the name (e.g. "Anemo Yumemizuki"),
-						// which the element-extraction below already isolated correctly, but the name
-						// search previously used only the text after "/" ("Mizuki"), silently dropping
-						// "Yumemizuki" -- fixed by carrying the leftover first-line text forward into
-						// the name search instead of discarding it.
 						string namePart1 = "";
 						if (!split[0].Contains(" "))
 						{
@@ -823,10 +749,8 @@ namespace InventoryKamera
 					}
 					else
                     {
-                        // Per-attempt retry: don't dump a screenshot here -- it used to litter the
-                        // top-level ./logging/characters folder with hash-named images (one per failed
-                        // attempt, ungated). A single full-window screenshot is saved once by the Phase 1
-                        // caller if the character stays unrecognized after all retries (unrecognized_N.png).
+                        // A single full-window screenshot is saved once by the Phase 1 caller if the
+                        // character stays unrecognized after all retries (unrecognized_N.png).
                         Logger.Debug("Could not parse character name/element (attempt {0}/{1}). Retrying...", attempts+1, maxAttempts);
                     }
 				}
@@ -839,11 +763,9 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Reads the level/ascension region on the Attributes sub-tab. 16:9 region measured
-		/// (2026-07-05), 16:10 Y position measured (2026-07-13, 1680x1050), both with
-		/// <c>ui/CoordinatePickerForm.cs</c>. Expressed as position + size: the crop's x/width/height are
-		/// shared across aspect ratios, so only the y position branches -- the window is letterboxed
-		/// vertically, but the horizontal axis and the box's dimensions don't change.
+		/// Expressed as position + size: the crop's x/width/height are shared across aspect ratios,
+		/// so only the y position branches -- the window is letterboxed vertically, but the
+		/// horizontal axis and the box's dimensions don't change.
 		/// </summary>
 		private int ScanLevel(ref bool ascended)
 		{
@@ -863,10 +785,6 @@ namespace InventoryKamera
 				bm = GenshinProcesor.ResizeImage(bm, bm.Width * 2, bm.Height * 2);
 				Bitmap n = imagePreprocessor.ConvertToGrayscale(bm);
 				imagePreprocessor.SetInvert(ref n);
-				// Bug fix (2026-07-05): contrast was being applied to `bm` (the display-only copy
-				// passed to progressReporter.SetCharacter_Level below), not `n` (what's actually fed
-				// to Tesseract) -- the contrast boost never reached the OCR input at all, likely
-				// contributing to level misreads.
 				imagePreprocessor.SetContrast(30.0, ref n);
 
 				string text = ocrService.AnalyzeText(n).Trim();
@@ -889,7 +807,7 @@ namespace InventoryKamera
                 n.Dispose();
                 bm.Dispose();
                 Navigation.SystemWait(Navigation.Speed.Fast);
-			} while (attempt < 20); // reduced from 50 per user (2026-07-05), matching ScanNameAndElement's cap
+			} while (attempt < 20);
 
 			return -1;
 		}
@@ -912,16 +830,9 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Controller-mode constellation scan. Per user (2026-07-05, live-tested), the interaction
-		/// model here is entirely different from the mouse path's per-node click + color-sample: you
-		/// press confirm (B) once to enter the constellation detail view (which opens on the first
-		/// constellation already focused), then a single left-stick Down step advances focus to the
-		/// next constellation -- the same fixed on-screen region always shows whichever constellation
-		/// is currently focused, so there is no per-node capture-region math like the mouse path
-		/// needed. Unlock state is read via OCR for the literal word "Activated" (a locked
-		/// constellation instead prompts "Activate", per user) rather than the mouse path's
-		/// white-background color sample. Exits via cancel (A) once done or once a locked
-		/// constellation is found. Region measured (2026-07-05) with <c>ui/CoordinatePickerForm.cs</c>.
+		/// Controller-mode constellation scan. Unlock state is read via OCR for the literal word
+		/// "Activated" rather than the mouse path's white-background color sample. Exits via cancel
+		/// (A) once done or once a locked constellation is found.
 		/// </summary>
 		private int ScanConstellations(GameController controller, Character character)
 		{
@@ -934,16 +845,13 @@ namespace InventoryKamera
 			int constellation;
 
 			controller.TapButton(Xbox360Button.B, InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600)); // set to 600 per user (2026-07-05)
+			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600));
 
 			Bitmap constellationShot = null;
 			for (constellation = 0; constellation < 6; constellation++)
 			{
 				if (constellation > 0)
 				{
-					// Per user (2026-07-05): settleMs already sleeps after the stick releases
-					// (GameController.MoveStep), so a separate Thread.Sleep on top of it was a
-					// redundant double-wait -- folded into settleMs directly instead.
 					controller.MoveStep(GameController.MenuDirection.Down,
 						holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(400));
 				}
@@ -965,7 +873,7 @@ namespace InventoryKamera
 			}
 
 			controller.TapButton(Xbox360Button.A, InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(250)); // lowered from 400 per user (2026-07-05)
+			Thread.Sleep(InventoryScraper.ScaledControllerDelay(250));
 
 			progressReporter.SetCharacter_Constellation(constellationShot, constellation);
 			constellationShot?.Dispose();
@@ -1009,19 +917,10 @@ namespace InventoryKamera
 		private static readonly Color BoostedTalentLevelColor = Color.FromArgb(56, 252, 252);
 
 		/// <summary>
-		/// Greedy variant of <see cref="ScanConstellations"/>: instead of walking C1 to
-		/// C6 forward and stopping at the first lock, jumps straight to C6 and reads backward. Per
-		/// user (2026-07-05): the constellation list is an unbounded/circular scroll (same as the
-		/// Character screen's own sub-tab row), so a single Up move from the C1 focus that confirming
-		/// (B) opens on wraps straight to C6 instead of needing 5 Down moves to walk there. Since
-		/// unlocks are always sequential (C6 unlocked implies C1-C5 are too), if C6 reads Activated
-		/// the whole scan is done in a single read instead of up to six. Per user, only used for
-		/// 4-star characters for now (<see cref="IsFourStarCharacter"/>) since those are commonly
-		/// fully-conned, making the C6-first check likely to pay off; 5-stars stay on the forward scan
-		/// where a full-con check failing fast (locked at C1) is the more common case.
-		/// NOT YET LIVE-VERIFIED: the circular-scroll-wraps-in-one-Up-move assumption for the
-		/// constellation list specifically (confirmed only for the Character screen's own sub-tab row
-		/// so far).
+		/// Greedy variant of <see cref="ScanConstellations"/>: instead of walking C1 to C6 forward
+		/// and stopping at the first lock, jumps straight to C6 and reads backward. Since unlocks
+		/// are always sequential (C6 unlocked implies C1-C5 are too), if C6 reads Activated the
+		/// whole scan is done in a single read instead of up to six.
 		/// </summary>
 		private int ScanConstellationsGreedy(GameController controller, Character character)
 		{
@@ -1075,10 +974,9 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Whether <paramref name="character"/>'s database entry has Rarity == 4. Missing Rarity
-		/// (e.g. a characters.json predating the 2026-07-05 DatabaseManager change that added it, not
-		/// yet refreshed via Update Database) is treated as "unknown" (false) rather than assumed, so
-		/// callers fall back to the safe non-greedy scan instead of guessing.
+		/// Whether <paramref name="character"/>'s database entry has Rarity == 4. Missing Rarity is
+		/// treated as "unknown" (false) rather than assumed, so callers fall back to the safe
+		/// non-greedy scan instead of guessing.
 		/// </summary>
 		private bool IsFourStarCharacter(Character character)
 		{
@@ -1089,17 +987,10 @@ namespace InventoryKamera
 		}
 
 		/// <summary>
-		/// Controller-mode talent scan. Per user (2026-07-05, live-tested), the Talents sub-tab
-		/// already displays every talent's level simultaneously as "Lv. XX" rows (plus other
-		/// descriptive text sharing the same region) -- no per-icon click/capture loop is needed the
-		/// way the mouse path requires. Parses every "Lv. XX" match out of the single captured region,
-		/// in on-screen top-to-bottom order, and assigns the first three as auto/skill/burst.
-		/// Per user (2026-07-05): the mouse path's Mona/Ayaka movement-talent row skip does not apply
-		/// here -- removed after a live test got stuck retrying (found 3 "Lv. XX" rows, wanted 4)
-		/// rather than just taking the 3 that were actually there. Retries (matching the mouse path's
-		/// per-icon retry loop) until two reads in a row find the same 3 "Lv. XX" rows, since the
-		/// numbers fade in. Region measured (2026-07-05)
-		/// with <c>ui/CoordinatePickerForm.cs</c>.
+		/// Controller-mode talent scan. Parses every "Lv. XX" match out of the single captured
+		/// region, in on-screen top-to-bottom order, and assigns the first three as
+		/// auto/skill/burst. Retries (matching the mouse path's per-icon retry loop) until two reads
+		/// in a row find the same 3 "Lv. XX" rows, since the numbers fade in.
 		/// </summary>
 		private Dictionary<string, int> ScanTalents(Character character)
 		{
@@ -1120,7 +1011,7 @@ namespace InventoryKamera
 			int attempt = 0;
 			List<int> previousLevels = null;
 
-			while (attempt < 20) // reduced from 50 per user (2026-07-05), matching ScanNameAndElement/ScanLevel's cap
+			while (attempt < 20)
 			{
 				Bitmap bm = Navigation.CaptureRegion(region);
 				Bitmap n;
@@ -1177,10 +1068,8 @@ namespace InventoryKamera
 				Navigation.SystemWait(Navigation.Speed.Fast);
 			}
 
-			// The loop only sets all three talents together (on a successful read) then breaks; if it
-			// exhausted every attempt without that, they're still -1. Surface it (previously silent --
-			// the character just came back with -1/-1/-1 talents) and force-save the talent region so
-			// the failure is diagnosable even with LogScreenshots off.
+			// The loop only sets all three talents together (on a successful read) then breaks; if
+			// it exhausted every attempt without that, they're still -1.
 			if (talents["auto"] < 1 || talents["skill"] < 1 || talents["burst"] < 1)
 			{
 				progressReporter.AddError($"Could not determine {character.NameGOOD}'s talents.");

@@ -7,12 +7,10 @@ using Xunit;
 namespace InventoryKamera.Tests
 {
     /// <summary>
-    /// Golden parity tests for the image pre-processing operations. They pin the exact pixel output
-    /// of the current Accord.Imaging backend so it can be reimplemented without Accord while proving
-    /// identical results. OCR only ever sees the pre-processed image, so pixel-for-pixel parity here
-    /// guarantees scan behaviour is unchanged — no game screenshots required.
+    /// Golden parity tests for the image pre-processing operations. OCR only ever sees the
+    /// pre-processed image, so pixel-for-pixel parity here guarantees scan behaviour is unchanged —
+    /// no game screenshots required.
     ///
-    /// Golden values were captured from Accord.Imaging 3.8.0.
     /// </summary>
     public class ImagePreprocessingParityTests
     {

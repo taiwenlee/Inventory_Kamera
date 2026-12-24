@@ -25,9 +25,9 @@ namespace InventoryKamera.ui
         private static readonly Color DarkSurfaceColor = Color.FromArgb(45, 44, 41);
 
         /// <summary>
-        /// Live setting read, not a snapshot -- matches <c>ScanSettings</c>' reasoning
-        /// (Phase 2 §2.3): callers that check this mid-session (e.g. right after the user toggles the
-        /// Dark Mode menu item) must see the change immediately.
+        /// Live setting read, not a snapshot -- matches <c>ScanSettings</c>' reasoning: callers that
+        /// check this mid-session (e.g. right after the user toggles the Dark Mode menu item) must
+        /// see the change immediately.
         /// </summary>
         public static bool IsDarkMode => Properties.Settings.Default.DarkMode;
 
@@ -107,13 +107,9 @@ namespace InventoryKamera.ui
         /// <summary>
         /// Controls with a deliberate, hand-picked color baked into the Designer that must survive
         /// theming untouched regardless of light/dark mode -- e.g. <c>ScannerOutput_Panel</c>'s dark
-        /// preview-card background with light text on top of it (a fixed-dark "photo frame" look, not
-        /// meant to flip with the app's own theme), <c>ErrorLog_TextBox</c>'s red-on-default styling,
-        /// or <c>StartScan_Button</c>'s blue call-to-action color. A first pass at this (2026-07-05)
-        /// blanket-recolored every control by type with no exclusions and broke every one of these:
-        /// the dark preview panel's white-on-dark labels went black-on-now-light, the red error log
-        /// text went theme-default (nearly black on a light-mode error background), and the menu strip
-        /// wasn't touched by this pass at all (see <see cref="ApplyMenuStripTheme"/> for that one).
+        /// preview-card background with light text on top of it (a fixed-dark "photo frame" look,
+        /// not meant to flip with the app's own theme), <c>ErrorLog_TextBox</c>'s red-on-default
+        /// styling, or <c>StartScan_Button</c>'s blue call-to-action color.
         /// </summary>
         private static readonly System.Collections.Generic.HashSet<string> ExcludedFromTheming = new System.Collections.Generic.HashSet<string>
         {

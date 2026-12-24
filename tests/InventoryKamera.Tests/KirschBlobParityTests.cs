@@ -8,19 +8,11 @@ using Xunit;
 namespace InventoryKamera.Tests
 {
     /// <summary>
-    /// Golden parity tests for the two Accord algorithms replaced in the inventory-grid path:
-    /// KirschEdgeDetector and BlobCounter. The expected values below were captured from Accord.Imaging
-    /// 3.8.0 itself (matched exactly against ImageProcessing.EdgeDetectKirsch / FindBlobRectangles on
-    /// these fixtures, confirmed via a throwaway net472 harness during the Accord removal), so the
-    /// tests no longer need a live Accord dependency to keep pinning that behaviour. No game assets
-    /// required.
     ///
-    /// Kirsch note: Accord applies an undocumented normalization to only the outermost 1px border of
-    /// the image; our reimplementation matches Accord exactly on every interior pixel (verified across
-    /// thousands of samples, including a pseudo-random image). The border is immaterial here — it is
-    /// the extreme edge of the captured window (never near item icons), and a 1px-wide ring cannot
-    /// pass the blob size filter. The two large-image cases below are checked via a checksum of their
-    /// interior pixels (captured from the verified-correct output) rather than the full grid.
+    /// The border is immaterial here — it is the extreme edge of the captured window (never near
+    /// item icons), and a 1px-wide ring cannot pass the blob size filter. The two large-image cases
+    /// below are checked via a checksum of their interior pixels (captured from the verified-correct
+    /// output) rather than the full grid.
     /// </summary>
     public class KirschBlobParityTests
     {

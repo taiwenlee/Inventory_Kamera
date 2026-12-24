@@ -5,26 +5,10 @@ using System.Drawing.Imaging;
 
 namespace InventoryKamera
 {
-    /// <summary>
-    /// Image pre-processing operations used to prepare screenshots for OCR and blob detection.
-    /// Extracted from <see cref="GenshinProcesor"/> so they can be exercised in isolation (the
-    /// scraper's static constructor spins up Tesseract engines and loads lookup tables, which the
-    /// image filters do not need).
-    ///
-    /// These are pure System.Drawing (GDI+) reimplementations of the Accord.Imaging filters the
-    /// project previously depended on; Accord was built against the abandoned CoreCompat.System.Drawing
-    /// fork and blocks the move to .NET 8. Every operation reproduces Accord's exact pixel output,
-    /// pinned by ImagePreprocessingParityTests. See [[net8-blocked-by-accord]].
-    /// </summary>
     internal static class ImageProcessing
     {
-        // Rec. 709 luma weights, matching the coefficients Accord's Grayscale filter was constructed with.
         private const double LumaR = 0.2125, LumaG = 0.7154, LumaB = 0.0721;
 
-        /// <summary>
-        /// Convert a 24/32bpp image to an 8bpp indexed grayscale bitmap, matching
-        /// Accord's <c>Grayscale(0.2125, 0.7154, 0.0721)</c> (weights applied then truncated).
-        /// </summary>
         internal static unsafe Bitmap ConvertToGrayscale(Bitmap bitmap)
         {
             int bpp = BytesPerPixel(bitmap.PixelFormat);
@@ -83,10 +67,6 @@ namespace InventoryKamera
             finally { bitmap.UnlockBits(data); }
         }
 
-        /// <summary>
-        /// Binarize an 8bpp grayscale image: value &gt;= threshold becomes 255, otherwise 0
-        /// (inclusive at the boundary, matching Accord's Threshold).
-        /// </summary>
         internal static unsafe void SetThreshold(int threshold, ref Bitmap bitmap)
         {
             if (bitmap.PixelFormat != PixelFormat.Format8bppIndexed)
@@ -107,9 +87,7 @@ namespace InventoryKamera
         }
 
         /// <summary>
-        /// Linear contrast stretch matching Accord's <c>ContrastCorrection(factor)</c>: input range
-        /// [factor, 255-factor] is mapped onto [0, 255], truncated and clamped. Works on 8bpp
-        /// grayscale and 24/32bpp colour (per channel).
+        /// Works on 8bpp grayscale and 24/32bpp colour (per channel).
         /// </summary>
         internal static unsafe void SetContrast(double contrast, ref Bitmap bitmap)
         {
@@ -146,7 +124,7 @@ namespace InventoryKamera
 
         /// <summary>
         /// Keep pixels whose R/G/B all fall inside the given inclusive ranges; replace the rest with
-        /// white. Matches Accord's <c>ColorFiltering</c> with a white FillColor. Colour images only.
+        /// white. Colour images only.
         /// </summary>
         internal static unsafe void FilterColors(ref Bitmap bm, IntRange red, IntRange green, IntRange blue)
         {
@@ -176,10 +154,6 @@ namespace InventoryKamera
             finally { bm.UnlockBits(data); }
         }
 
-        /// <summary>
-        /// Mean value of each colour channel over every pixel, matching Accord's
-        /// <c>ImageStatistics(bitmap).Red/Green/Blue.Mean</c>. Colour images only.
-        /// </summary>
         internal static unsafe (double R, double G, double B) AverageColor(Bitmap bitmap)
         {
             int bpp = BytesPerPixel(bitmap.PixelFormat);
@@ -226,8 +200,6 @@ namespace InventoryKamera
         };
 
         /// <summary>
-        /// Kirsch compass edge detector, matching Accord's <c>KirschEdgeDetector</c>: for each pixel
-        /// and colour channel, the maximum of the 8 compass-kernel convolutions, clamped to [0,255].
         /// Out-of-bounds neighbours are treated as 0. 24/32bpp colour in, 24bpp out (per channel).
         /// </summary>
         internal static unsafe Bitmap EdgeDetectKirsch(Bitmap bitmap)
@@ -291,9 +263,7 @@ namespace InventoryKamera
 
         /// <summary>
         /// Find the bounding rectangles of 8-connected foreground (non-zero) blobs in an 8bpp image,
-        /// keeping only those whose width and height fall within the given inclusive ranges. Matches
-        /// Accord's <c>BlobCounter { FilterBlobs = true, Min/MaxWidth, Min/MaxHeight }</c> +
-        /// <c>GetObjectsRectangles()</c>, returned in raster-scan discovery order.
+        /// keeping only those whose width and height fall within the given inclusive ranges.
         /// </summary>
         internal static unsafe List<Rectangle> FindBlobRectangles(Bitmap binary, int minWidth, int maxWidth, int minHeight, int maxHeight)
         {
@@ -320,7 +290,6 @@ namespace InventoryKamera
             var visited = new bool[w * h];
             var stack = new Stack<int>();
 
-            // Raster-scan discovery order matches Accord's labelling order.
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)

@@ -137,9 +137,9 @@ namespace InventoryKamera
 
 		#region Check valid parameters
 
-		// Thin forwarding wrappers to the extracted LookupService (Phase 2 §2.1), passing this
-		// class's current static lookup dictionaries each call -- kept so existing call sites don't
-		// need to change, and always fresh since ReloadData() reassigns these dictionaries per scan.
+		// Thin forwarding wrappers to the extracted LookupService, passing this class's current
+		// static lookup dictionaries each call -- kept so existing call sites don't need to change,
+		// and always fresh since ReloadData() reassigns these dictionaries per scan.
 
 		internal static bool IsValidSetName(string setName) => LookupService.IsValidSetName(setName, Artifacts);
 
@@ -161,9 +161,9 @@ namespace InventoryKamera
 
 		#region Element Searching
 
-		// Thin forwarding wrappers to the extracted TextNormalizer (Phase 2 §2.1), passing this
-		// class's current static lookup dictionaries each call -- same reasoning as the
-		// "Check valid parameters" region above: always fresh, no staleness risk from ReloadData().
+		// Thin forwarding wrappers to the extracted TextNormalizer, passing this class's current
+		// static lookup dictionaries each call -- same reasoning as the "Check valid parameters"
+		// region above: always fresh, no staleness risk from ReloadData().
 
 		internal static string FindClosestGearSlot(string input) => TextNormalizer.FindClosestGearSlot(input, gearSlots);
 

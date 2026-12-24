@@ -3,11 +3,11 @@ using Xunit;
 namespace InventoryKamera.Tests
 {
     /// <summary>
-    /// ScanSettings is a thin instance-method seam over the live Properties.Settings.Default
-    /// (Phase 2 §2.3) -- deliberately a live pass-through, not a snapshot, since
-    /// Properties.Settings.Default is two-way bound to MainForm/MainUI controls and can change
-    /// mid-session. These confirm the forwarding reflects changes made after construction, exactly
-    /// like reading Properties.Settings.Default directly would.
+    /// ScanSettings is a thin instance-method seam over the live Properties.Settings.Default --
+    /// deliberately a live pass-through, not a snapshot, since Properties.Settings.Default is
+    /// two-way bound to MainForm/MainUI controls and can change mid-session. These confirm the
+    /// forwarding reflects changes made after construction, exactly like reading
+    /// Properties.Settings.Default directly would.
     /// </summary>
     public class ScanSettingsTests
     {

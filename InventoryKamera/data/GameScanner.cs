@@ -53,9 +53,8 @@ namespace InventoryKamera
 		private readonly int NumWorkers;
 
 		/// <summary>
-		/// Set when the user requests the scan be stopped (e.g. the Stop hotkey). Checked between
-		/// scan phases and within each scraper's per-item loop, since .NET no longer supports
-		/// Thread.Abort for interrupting the scan thread outright.
+		/// Checked between scan phases and within each scraper's per-item loop, since .NET no longer
+		/// supports Thread.Abort for interrupting the scan thread outright.
 		/// </summary>
 		internal static volatile bool CancelRequested;
 
@@ -163,17 +162,6 @@ namespace InventoryKamera
 
 			if ((scanInventory || scanSettings.ScanCharacters) && !CancelRequested)
 			{
-				// Phase 3 §6c: a SINGLE controller connection spans every controller-driven scan phase
-				// -- the inventory group (Weapons/Artifacts/Character Development Items/Materials) AND
-				// Characters. Previously the character phase opened its own second GameController after
-				// the inventory one had been disposed; disconnecting and reconnecting the virtual
-				// controller mid-scan let Genshin drop back to keyboard/mouse (or surface its
-				// "controller disconnected" prompt) in the gap, making the inventory->character handoff
-				// flaky (per user, 2026-07-07). Now there is one connect for the whole scan: between the
-				// two phase groups we just back out to the unpaused free-roam state (MashBack) and let
-				// the next phase re-open the pause menu, never disconnecting until the scan is fully done.
-				// Only when this `using` block ends does GameController.Dispose() back out of every menu
-				// and switch Genshin back to keyboard/mouse.
 				using (var controller = new GameController())
 				{
 					if (!controller.IsAvailable)
@@ -194,10 +182,6 @@ namespace InventoryKamera
 								progressReporter.AddError(ex.Message + "\n" + ex.StackTrace);
 							}
 
-							// Per user (2026-07-05): once a phase has switched to and scanned a tab, the
-							// next phase already knows where it left off -- no need to re-detect the
-							// current tab via OCR (which had been flaking) just to compute the next
-							// switch. Threaded through explicitly rather than re-derived.
 							string currentTab = null;
 
 							if (scanSettings.ScanWeapons && !CancelRequested)
@@ -307,11 +291,6 @@ namespace InventoryKamera
 			if (scanSettings.ScanWeapons || scanSettings.ScanArtifacts || scanSettings.ScanCharDevItems ||
 				scanSettings.ScanMaterials || scanSettings.ScanCharacters)
 			{
-				// Final safety net: guarantee the game is back in the free-roam/main-menu state once
-				// every controller-driven scan phase above is done, regardless of whatever
-				// GameController.Dispose()'s MashBack (A-press) safety net left behind -- mirrors the
-				// old mouse-mode MainMenuScreen()'s double-Escape finisher that every scan used to end
-				// with before the controller migration (Phase 3 §6c) dropped it.
 				Navigation.sim.Keyboard.KeyPress(Navigation.escapeKey);
 				Navigation.SystemWait(Navigation.Speed.UI);
 				Navigation.sim.Keyboard.KeyPress(Navigation.escapeKey);
@@ -337,8 +316,8 @@ namespace InventoryKamera
 					AssignWeapons();
 			}
 
-			// Character Development Items and Materials are now scanned via controller above,
-			// in the same GameController session as Weapons/Artifacts (Phase 3 §6c, 2026-07-05).
+			// Character Development Items and Materials are now scanned via controller above, in the
+			// same GameController session as Weapons/Artifacts.
 		}
 
 		private void AwaitProcessors()
@@ -443,12 +422,6 @@ namespace InventoryKamera
 								Task.Run(() => LogObject(weapon, weaponPath + "weapon.json"));
                             }
 
-                            // A low-confidence weapon name isn't corrected inline anymore -- it's queued
-                            // and shown after the whole scan finishes (see FlushDeferredCorrections). The
-                            // record above was built and catalogued from the raw best-guess; the callback
-                            // patches its name once the user answers, and rescues it into the inventory if
-                            // the correction turns a previously-invalid name valid. wasAdded mirrors the
-                            // add decision made just above so the rescue path never double-adds.
                             if (pendingWeaponName != null)
                             {
                                 bool wasAdded = weapon.IsValid();
@@ -548,12 +521,9 @@ namespace InventoryKamera
 								Task.Run(()=>LogObject(artifact, artifactPath + "artifact.json"));
 							}
 
-							// A low-confidence artifact set name is queued for correction after the whole
-							// scan finishes (see FlushDeferredCorrections) rather than corrected inline.
-							// The record above was catalogued from the raw best-guess; the callback patches
-							// its set name once the user answers, and rescues it into the inventory when the
-							// correction turns a previously-invalid (unmatched) set valid. wasAdded mirrors
-							// the add decision just above so the rescue path never double-adds.
+							// A low-confidence artifact set name is queued for correction after the
+							// whole scan finishes (see FlushDeferredCorrections) rather than
+							// corrected inline.
 							if (pendingArtifactSet != null)
 							{
 								bool wasAdded = artifact.IsValid();
