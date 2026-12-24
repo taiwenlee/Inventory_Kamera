@@ -102,11 +102,6 @@ namespace InventoryKamera
 			}
 		}
 
-		private static KeyValuePair<int, int>? SafeExtractMaxCounter(Dictionary<int, int> counts)
-		{
-            return counts.Count == 0 ? null : (KeyValuePair<int, int>?)counts.Aggregate((l, r) => l.Value > r.Value ? l : r);
-        }
-
 		/// <summary>
 		/// Controller-mode equivalent of <see cref="ScanMaterialName"/>: reads from the
 		/// always-visible detail card (<see cref="InventoryScraper.GetItemNameBitmap"/>) instead of
@@ -175,73 +170,74 @@ namespace InventoryKamera
 			return QuantityPostScrollY + (globalRow - RowsVisiblePreScroll) * driftPerScrollRow;
 		}
 
-		/// <summary>
-		/// Detects the current row's quantity-band TOP (window-height fraction) so every column reads off
-		/// one band -- one detection per row, not per cell. The quantity band is a solid WHITE strip at
-		/// the bottom of each cell (dark digits on white), so it's the brightest full-width horizontal
-		/// feature in the row; icons (colored) and inter-cell gaps (dark) don't match. Captures a
-		/// full-row-width strip around <see cref="ExpectedRowQuantityTop"/>, counts near-white pixels per
-		/// scan-line, and finds the longest contiguous run that's mostly white. Only the band TOP is
-		/// detected (for scroll-drift correction); the crop height stays fixed at <see cref="QuantityHeight"/>,
-		/// since <see cref="ScanQuantityBitmap"/>'s top-25% whiteout is tuned to that tight height and a
-		/// taller crop lets it eat into the digits. Falls back to the fixed estimate if no clear band is
-		/// found -- so a failed detection is never worse than the old behavior.
-		/// </summary>
-		private (double topFrac, double heightFrac) DetectRowQuantityBand(int globalRow)
+		private (double topFrac, bool found) DetectRowQuantityBand(int globalRow)
 		{
+			const double searchMargin = 0.06;
+			const int whiteThreshold = 200;
+			const int xStep = 4;
+
 			double expectedTop = ExpectedRowQuantityTop(globalRow);
-
 			int winW = Navigation.GetWidth(), winH = Navigation.GetHeight();
-			double marginFrac = QuantityHeight * 1.5;   // vertical slack for scroll shift
 			int stripX = (int)(quantityBaseX * winW);
-			int stripY = (int)((expectedTop - marginFrac) * winH);
-			int stripW = (int)((quantityColStep * (itemsPerRow - 1) + QuantityWidth) * winW);
-			int stripH = (int)((QuantityHeight + 2 * marginFrac) * winH);
-
-			// Clamp fully inside the window so CaptureRegion can't throw on an out-of-bounds rect.
-			stripX = Math.Max(0, stripX);
-			stripY = Math.Max(0, stripY);
-			stripW = Math.Min(stripW, winW - stripX);
-			stripH = Math.Min(stripH, winH - stripY);
-			if (stripW <= 0 || stripH <= 0) return (expectedTop, QuantityHeight);
+			int stripY = Math.Max(0, (int)((expectedTop - searchMargin) * winH));
+			int stripW = Math.Min((int)((quantityColStep * (itemsPerRow - 1) + QuantityWidth) * winW), winW - stripX);
+			int stripH = Math.Min((int)((QuantityHeight + 2 * searchMargin) * winH), winH - stripY);
 
 			using (Bitmap strip = Navigation.CaptureRegion(new Rectangle(stripX, stripY, stripW, stripH)))
 			using (Bitmap gray = imagePreprocessor.ConvertToGrayscale(strip))
 			{
 				if (scanSettings.LogScreenshots)
-					SaveInventoryBitmap(strip, $"quantityband/row{globalRow}_strip.png");
+					SaveInventoryBitmap(strip, $"quantityband/{inventoryPage}_row{globalRow}_strip.png");
 
-				const int whiteThreshold = 200;   // near-white
-				int h = gray.Height, w = gray.Width;
-				int required = (int)(w * 0.5);    // a band row is >=50% white across the row width
-
-				int runTop = -1, runLen = 0, bestTop = -1, bestLen = 0;
-				for (int y = 0; y < h; y++)
+				double[] WhiteShare(int width)
 				{
-					int white = 0;
-					for (int x = 0; x < w; x++)
-						if (gray.GetPixel(x, y).R >= whiteThreshold) white++;
-
-					if (white >= required)
+					var share = new double[gray.Height];
+					for (int y = 0; y < gray.Height; y++)
 					{
-						if (runTop < 0) runTop = y;
-						runLen++;
-						if (runLen > bestLen) { bestLen = runLen; bestTop = runTop; }
+						int white = 0, total = 0;
+						for (int x = 0; x < width; x += xStep, total++)
+							if (gray.GetPixel(x, y).R >= whiteThreshold) white++;
+						share[y] = (double)white / total;
 					}
-					else { runTop = -1; runLen = 0; }
+					return share;
 				}
 
-				if (bestTop < 0)
+				int expectedY = (int)(expectedTop * winH) - stripY;
+				int bandHeight = (int)(QuantityHeight * winH);
+				int top = FindQuantityBand(WhiteShare(gray.Width), expectedY, bandHeight);
+				if (top < 0) top = FindQuantityBand(WhiteShare(Math.Min(gray.Width, (int)(QuantityWidth * winW))), expectedY, bandHeight);
+
+				if (top < 0)
 				{
-					Logger.Debug("Row {0} quantity-band: no white band found -- using fixed estimate {1:0.0000}.", globalRow, expectedTop);
-					return (expectedTop, QuantityHeight);
+					Logger.Debug("Row {0} quantity-band: no full-height band found -- using fixed estimate {1:0.0000}.", globalRow, expectedTop);
+					return (expectedTop, false);
 				}
 
-				double bandTopFrac = (stripY + bestTop) / (double)winH;
-				Logger.Debug("Row {0} quantity-band: estimate top={1:0.0000} -> detected band top={2:0.0000} ({3}px), height fixed at {4:0.0000}",
-					globalRow, expectedTop, bandTopFrac, bestLen, QuantityHeight);
-				return (bandTopFrac, QuantityHeight);
+				double topFrac = (stripY + top) / (double)winH;
+				Logger.Debug("Row {0} quantity-band: estimate top={1:0.0000} -> detected band top={2:0.0000}", globalRow, expectedTop, topFrac);
+				return (topFrac, true);
 			}
+		}
+
+		internal static int FindQuantityBand(double[] whiteShare, int expectedTop, int bandHeight)
+		{
+			int best = -1;
+			int runStart = -1;
+
+			for (int y = 0; y <= whiteShare.Length; y++)
+			{
+				if (y < whiteShare.Length && whiteShare[y] >= 0.5)
+				{
+					if (runStart < 0) runStart = y;
+					continue;
+				}
+
+				bool fullHeight = runStart >= 0 && y - runStart >= bandHeight * 0.85 && y - runStart <= bandHeight * 1.5;
+				if (fullHeight && (best < 0 || Math.Abs(runStart - expectedTop) < Math.Abs(best - expectedTop)))
+					best = runStart;
+				runStart = -1;
+			}
+			return best;
 		}
 
 		/// <summary>
@@ -258,74 +254,41 @@ namespace InventoryKamera
 				height: (int)(rowHeightFrac * Navigation.GetHeight()));
 		}
 
-		/// <summary>
-		/// Controller-mode equivalent of <see cref="ScanMaterialCount"/>'s digit-recognition pipeline
-		/// (multi-scale color filter -> grayscale -> invert -> threshold -> OCR, majority-vote fallback
-		/// across scales) -- identical to that method's logic, just fed a bitmap already captured from
-		/// <see cref="GetQuantityRegion"/> instead of re-deriving a grid-cell's bottom
-		/// strip from a mouse-detected rectangle (there is no such rectangle in controller mode).
-		/// </summary>
-		private int ScanQuantityBitmap(Bitmap quantityBitmap)
+		private static readonly Color QuantityTextColor = Color.FromArgb(73, 83, 102);
+
+		internal (int count, bool sure) ScanQuantityBitmap(Bitmap quantityBitmap)
 		{
-			Dictionary<int, int> counts = new Dictionary<int, int>();
+			using (Bitmap digits = GenshinProcesor.IsolateColors(quantityBitmap, 100, QuantityTextColor))
+				return PickQuantity(ReadQuantity(digits));
+		}
 
-			var rRange = new IntRange(0, 150);
-			var bRange = new IntRange(0, 150);
-			var gRange = new IntRange(0, 150);
-
-			for (var scale = 1.0; scale <= 3; scale += 0.5)
+		private IEnumerable<string> ReadQuantity(Bitmap digits)
+		{
+			foreach (double scale in new[] { 1.0, 2.0, 3.0, 1.5, 2.5 })
 			{
-				using (Bitmap rescaled = GenshinProcesor.ResizeImage(quantityBitmap, (int)(quantityBitmap.Width * scale), (int)(quantityBitmap.Height * scale)))
+				using (Bitmap scaled = GenshinProcesor.ResizeImage(digits, (int)(digits.Width * scale), (int)(digits.Height * scale)))
 				{
-					Bitmap copy = (Bitmap)rescaled.Clone();
-					imagePreprocessor.FilterColors(ref copy, rRange, bRange, gRange);
-
-					for (int i = 0; i < copy.Width; i++)
-						for (int j = 0; j < copy.Height * 0.25; j++)
-							copy.SetPixel(i, j, Color.White);
-
-					Bitmap n = imagePreprocessor.ConvertToGrayscale(copy);
-
-					imagePreprocessor.SetInvert(ref n);
-					imagePreprocessor.SetThreshold(50, ref n);
-
-					string original = ocrService.AnalyzeText(n).Trim();
-
-					n.Dispose();
-					copy.Dispose();
-
-					if (int.TryParse(original, out int val)) return val;
-
-					var cleaned = original;
-					cleaned = cleaned.Replace("M", "111");
-					cleaned = Regex.Replace(cleaned, @"[^0-9]", string.Empty);
-
-					int.TryParse(cleaned, out val);
-
-					Logger.Debug("Material quantity OCR: raw=\"{0}\" cleaned=\"{1}\" parsed={2}", original, cleaned, val);
-
-					if (counts.TryGetValue(val, out var counter))
-					{
-						if (counter >= 3 && val != 0) return val;
-						counts[val]++;
-					}
-					else
-					{
-						counts.Add(val, 1);
-					}
+					string text = ocrService.AnalyzeText(scaled).Trim();
+					Logger.Debug("Material quantity OCR: raw=\"{0}\" scale={1}", text, scale);
+					yield return text;
 				}
 			}
+		}
 
-			var nullableMode = SafeExtractMaxCounter(counts);
-			if (nullableMode == null)
-				return 0;
+		internal static (int count, bool sure) PickQuantity(IEnumerable<string> reads)
+		{
+			var votes = new Dictionary<int, int>();
 
-			var mode = nullableMode.Value;
-			if (mode.Key == 0 && counts.Count >= 5)
-				return 0;
+			foreach (string read in reads)
+			{
+				if (!int.TryParse(read, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int count) || count == 0)
+					continue;
 
-			counts.Remove(mode.Key);
-			return SafeExtractMaxCounter(counts)?.Value ?? 0;
+				votes.TryGetValue(count, out int seen);
+				votes[count] = seen + 1;
+				if (votes[count] == 2) return (count, true);
+			}
+			return (votes.Keys.FirstOrDefault(), false);
 		}
 
 		/// <summary>
@@ -366,18 +329,12 @@ namespace InventoryKamera
 			int consecutiveEmptyReads = 0;
 			const int maxConsecutiveEmptyReads = 3;
 			bool loggedPostScrollShot = false;
-			// Detected once per row (at column 0) and reused for all 10 columns -- every quantity in a
-			// row shares one band. Falls back to the fixed estimate inside DetectRowQuantityBand.
 			double rowQuantityTop = ExpectedRowQuantityTop(0);
-			double rowQuantityHeight = QuantityHeight;
+			bool rowQuantityFound = false;
 
 			while (!GameScanner.CancelRequested && !StopScanning)
 			{
 				progressReporter.WaitIfCorrectionPending();
-
-				// New row: find where this row's white quantity band actually sits.
-				if (column == 0)
-					(rowQuantityTop, rowQuantityHeight) = DetectRowQuantityBand(globalRow);
 
 				if (scanSettings.LogScreenshots && !loggedPostScrollShot && globalRow == RowsVisiblePreScroll)
 				{
@@ -391,6 +348,9 @@ namespace InventoryKamera
 				using (Bitmap card = GetNextItemCard(ref previousCard))
 				using (Bitmap nameBitmap = GetItemNameBitmap(card))
 				{
+					if (column == 0)
+						(rowQuantityTop, rowQuantityFound) = DetectRowQuantityBand(globalRow);
+
 					string name = ScanMaterialName(nameBitmap);
 					Material material = new Material(name, 0);
 
@@ -417,14 +377,19 @@ namespace InventoryKamera
 
 					if (!string.IsNullOrEmpty(name))
 					{
-						using (Bitmap quantity = Navigation.CaptureRegion(GetQuantityRegion(rowQuantityTop, rowQuantityHeight, column)))
+						using (Bitmap quantity = Navigation.CaptureRegion(GetQuantityRegion(rowQuantityTop, QuantityHeight, column)))
 						{
-							int count = ScanQuantityBitmap(quantity);
+							(int count, bool sure) = ScanQuantityBitmap(quantity);
+							sure &= rowQuantityFound;
 							if (count == 0)
 							{
 								progressReporter.AddError($"Failed to parse quantity for {name}");
 							}
-							if (scanSettings.LogScreenshots || count == 0)
+							else if (!sure)
+							{
+								progressReporter.AddError($"Not sure about the quantity for {name}. Read it as {count}.");
+							}
+							if (scanSettings.LogScreenshots || !sure)
 							{
 								SaveInventoryBitmap(quantity, $"quantity/{name}_Quantity.png");
 							}
