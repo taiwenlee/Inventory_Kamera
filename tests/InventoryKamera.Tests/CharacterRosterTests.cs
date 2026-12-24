@@ -65,5 +65,44 @@ namespace InventoryKamera.Tests
         {
             Assert.Equal(expected, CharacterScraper.SignedTaps(from, to, lap));
         }
+
+        [Theory]
+        [InlineData("Manequin2", "Cryo", "Citlali", 1)]
+        [InlineData("Manequin1", "Cryo", "Citlali", 2)]
+        [InlineData("Wriothesley", "Cryo", "Citlali", -1)]
+        [InlineData("Furina", "Hydro", "Escoffier", 1)]
+        [InlineData("Escoffier", "Cryo", "Furina", -1)]
+        [InlineData("Citlali", "Cryo", "Citlali", 0)]
+        [InlineData("Nahida", "Dendro", "Citlali", 0)]
+        [InlineData(null, null, "Citlali", 0)]
+        public void TapsToCharacter_FindsTheWayFromTheSelectedSlot(string currentName, string currentElement, string targetName, int expected)
+        {
+            var slots = new[]
+            {
+                new CharacterScraper.RosterSlot("Escoffier", "Cryo", 0),
+                new CharacterScraper.RosterSlot("Odette", "Cryo", 1),
+                new CharacterScraper.RosterSlot("Manequin1", "Cryo", 2),
+                new CharacterScraper.RosterSlot("Manequin2", "Cryo", 3),
+                new CharacterScraper.RosterSlot("Citlali", "Cryo", 4),
+                new CharacterScraper.RosterSlot("Wriothesley", "Cryo", 5),
+                new CharacterScraper.RosterSlot("Furina", "Hydro", 6),
+            };
+            var target = new Character { NameGOOD = targetName, Element = targetName == "Furina" ? "Hydro" : "Cryo" };
+
+            Assert.Equal(expected, CharacterScraper.TapsToCharacter(slots, currentName, currentElement, target, lap: 7));
+        }
+
+        [Fact]
+        public void TapsToCharacter_FindsTheTraveler()
+        {
+            var slots = new[]
+            {
+                new CharacterScraper.RosterSlot("Qiqi", "Cryo", 0),
+                new CharacterScraper.RosterSlot("Traveler", "Cryo", 1),
+            };
+            var traveler = new Character { NameGOOD = "Traveler", Element = "Cryo" };
+
+            Assert.Equal(1, CharacterScraper.TapsToCharacter(slots, "Qiqi", "Cryo", traveler, lap: 0));
+        }
     }
 }

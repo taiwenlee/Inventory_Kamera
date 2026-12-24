@@ -134,16 +134,20 @@ namespace InventoryKamera
 			int unrecognizedCount = 0; // non-manequin slots whose name/element couldn't be read
 			string previousName = null;
 			int repeatedTaps = 0;
+			var slots = new List<RosterSlot>();
+			int position = 0;
+
+			bool IsNewOnScreen(string shownName, string shownElement) => shownName != previousName && shownName != firstName;
 
 			while (true)
 			{
 				string name = null, element = null;
-				string rawRead = ScanNameAndElement(ref name, ref element);
+				string rawRead = ScanNameAndElement(ref name, ref element, IsNewOnScreen);
 
 				for (int wait = 0; wait < 10 && !string.IsNullOrWhiteSpace(name) && name == previousName; wait++)
 				{
 					Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
-					rawRead = ScanNameAndElement(ref name, ref element);
+					rawRead = ScanNameAndElement(ref name, ref element, IsNewOnScreen);
 				}
 
 				if (!string.IsNullOrWhiteSpace(name) && name == previousName && repeatedTaps < 2 && !GameScanner.CancelRequested)
@@ -158,6 +162,9 @@ namespace InventoryKamera
 
 				bool isManequin = name == "Manequin1" || name == "Manequin2";
 				bool hasValidNameAndElement = !isManequin && !string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(element);
+
+				if (!string.IsNullOrWhiteSpace(name) && !slots.Any(slot => slot.Is(name, element)))
+					slots.Add(new RosterSlot(name, element, position));
 
 				if (hasValidNameAndElement)
 				{
@@ -233,6 +240,7 @@ namespace InventoryKamera
 				controller.TapButton(Xbox360Button.RightShoulder, InventoryScraper.ScaledControllerDelay(80));
 				Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
 				gapSinceLastRecorded++;
+				position++;
 
 				if (maxToScan != 0 && Characters.Count >= maxToScan) break;
 				if (GameScanner.CancelRequested)
@@ -266,12 +274,16 @@ namespace InventoryKamera
 			controller.Move(GameController.MenuDirection.Down, 3,
 				holdMs: InventoryScraper.ScaledControllerDelay(150), settleMs: InventoryScraper.ScaledControllerDelay(150));
 
+			var positions = new List<int>();
+			foreach (int gap in gapsBeforeEach) positions.Add(gap + (positions.Count > 0 ? positions[positions.Count - 1] : 0));
+			int lap = endedAtFirstCharacter ? positions[count - 1] + wrapGap - positions[0] : 0;
+
 			bool ScanConstellation(Character character)
 			{
 				// Verify the roster cursor is actually on this character before pressing B -- on a
 				// manequin (no constellation page) B closes the whole Character menu and derails the
 				// scan. See VerifyOnExpectedCharacter.
-				if (!VerifyOnExpectedCharacter(character, "Constellation")) return false;
+				if (!VerifyOnExpectedCharacter(controller, character, slots, lap, "Constellation")) return false;
 
 				character.Constellation = IsFourStarCharacter(character)
 					? ScanConstellationsGreedy(controller, character)
@@ -283,10 +295,6 @@ namespace InventoryKamera
 			List<int> skipped = endedAtFirstCharacter
 				? ScanRosterForward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation)
 				: ScanRosterBackward(controller, characterList, gapsBeforeEach, gapAfterLast, ScanConstellation);
-
-			var positions = new List<int>();
-			foreach (int gap in gapsBeforeEach) positions.Add(gap + (positions.Count > 0 ? positions[positions.Count - 1] : 0));
-			int lap = endedAtFirstCharacter ? positions[count - 1] + wrapGap : 0;
 
 			foreach (int i in RetrySkipped(controller, characterList, positions, lap, startIndex: 0, returnToFirst: true, skipped, ScanConstellation))
 				progressReporter.AddError($"Could not read {characterList[i].NameGOOD}'s constellation. It was recorded as 0, and their talent levels may be too high.");
@@ -312,7 +320,7 @@ namespace InventoryKamera
 				// Same identity check as the constellation pass: confirm the cursor is on this
 				// character before reading talents, so a drifted cursor doesn't record a manequin's or
 				// the wrong character's talent levels.
-				if (!VerifyOnExpectedCharacter(character, "Talent")) return false;
+				if (!VerifyOnExpectedCharacter(controller, character, slots, lap, "Talent")) return false;
 
 				character.Talents = ScanTalents(character);
 				Logger.Info("{0} Talents: {1}", character.NameGOOD, "{" + string.Join(", ", character.Talents.Select(kv => kv.Key + "=" + kv.Value).ToArray()) + "}");
@@ -470,33 +478,59 @@ namespace InventoryKamera
 			Thread.Sleep(Math.Max(3000, InventoryScraper.ScaledControllerDelay(2000)));
 		}
 
-		/// <summary>
-		/// Re-reads the currently-selected slot's name/element header and returns whether it matches
-		/// the character we expect to be scanning. Phases 2 (Constellations) and 3 (Talents) both
-		/// replay Phase 1's shoulder-tap gaps to land back on each recorded character while skipping
-		/// manequin slots; if that replay drifts even one slot (e.g. a constellation enter/exit not
-		/// returning the roster cursor to the exact same position), this catches it before we act on
-		/// the wrong slot -- pressing confirm on a manequin closes the whole Character menu, and reading
-		/// a wrong slot records another character's constellation/talent data. Returns false (and logs)
-		/// on any mismatch or unreadable slot, so the caller skips that character rather than corrupting
-		/// it. The name/element header is shown on every Character sub-tab, so it reads the same region,
-		/// with the same number of retries, as Phase 1.
-		/// </summary>
-		private bool VerifyOnExpectedCharacter(Character character, string phaseLabel)
+		private bool VerifyOnExpectedCharacter(GameController controller, Character character, List<RosterSlot> slots, int lap, string phaseLabel)
 		{
-			string currentName = null, currentElement = null;
-			for (int attempt = 0; attempt < 4; attempt++)
+			const int maxCorrections = 3;
+			for (int correction = 0; ; correction++)
 			{
-				if (attempt > 0) Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
+				string currentName = null, currentElement = null;
+				for (int attempt = 0; attempt < 4; attempt++)
+				{
+					if (attempt > 0) Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
 
-				ScanNameAndElement(ref currentName, ref currentElement);
-				if (character.Matches(currentName, currentElement)) return true;
-				if (currentName == null) break;
+					ScanNameAndElement(ref currentName, ref currentElement, character.Matches);
+					if (character.Matches(currentName, currentElement)) return true;
+					if (currentName == null) break;
+				}
+
+				int taps = correction < maxCorrections && !GameScanner.CancelRequested
+					? TapsToCharacter(slots, currentName, currentElement, character, lap)
+					: 0;
+				if (taps == 0)
+				{
+					Logger.Warn("{0} scan expected \"{1}\" but the selected slot reads \"{2}\" -- skipping this character.",
+						phaseLabel, character.NameGOOD, currentName ?? "(unreadable)");
+					return false;
+				}
+
+				Logger.Info("{0} scan expected \"{1}\" but the selected slot reads \"{2}\"; moving {3} slot(s) to it.",
+					phaseLabel, character.NameGOOD, currentName, taps);
+				AdvanceRoster(controller, taps < 0 ? Xbox360Button.LeftShoulder : Xbox360Button.RightShoulder, Math.Abs(taps));
+			}
+		}
+
+		internal static int TapsToCharacter(IReadOnlyList<RosterSlot> slots, string currentName, string currentElement, Character target, int lap)
+		{
+			RosterSlot from = slots.FirstOrDefault(slot => slot.Is(currentName, currentElement));
+			RosterSlot to = slots.FirstOrDefault(slot => target.Matches(slot.Name, slot.Element));
+			return from == null || to == null ? 0 : SignedTaps(from.Position, to.Position, lap);
+		}
+
+		internal sealed class RosterSlot
+		{
+			internal RosterSlot(string name, string element, int position)
+			{
+				Name = name;
+				Element = element;
+				Position = position;
 			}
 
-			Logger.Warn("{0} scan expected \"{1}\" but the selected slot reads \"{2}\" -- skipping this character.",
-				phaseLabel, character.NameGOOD, currentName ?? "(unreadable)");
-			return false;
+			internal string Name { get; }
+			internal string Element { get; }
+			internal int Position { get; }
+
+			internal bool Is(string name, string element) =>
+				Name == name && string.Equals(Element, element, StringComparison.OrdinalIgnoreCase);
 		}
 
 		/// <summary>
@@ -691,7 +725,7 @@ namespace InventoryKamera
 		/// OCR text from the final attempt (name and element are read from one combined OCR string,
 		/// so callers can surface it in a failure message to show what was actually read).
 		/// </summary>
-		private string ScanNameAndElement(ref string name, ref string element)
+		private string ScanNameAndElement(ref string name, ref string element, Func<string, string, bool> shouldDisplay)
 		{
 			const int maxAttempts = 20;
 			int attempts = 0;
@@ -754,7 +788,7 @@ namespace InventoryKamera
 					if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(element))
 					{
 						Logger.Debug("Scanned character name as {0} with element {1}", name, element);
-                        progressReporter.SetCharacter_NameAndElement(bm, name, element);
+						if (shouldDisplay(name, element)) progressReporter.SetCharacter_NameAndElement(bm, name, element);
 						return rawText;
 					}
 					else
