@@ -18,7 +18,7 @@
 
 **Runtime:** the app now targets **`net8.0-windows7.0`** (was net472 through Phase 0; bumped from bare `net8.0-windows` after live testing surfaced 670+ spurious CA1416 warnings — see below). Single-file self-contained publish verified working. OCR worker pipeline runs on `System.Threading.Channels` + `Task`s instead of a hand-rolled locking queue + polling `Thread`s.
 
-**Test/CI status:** 130 tests green (net8.0, 2026-12-23), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
+**Test/CI status:** 155 tests green (net8.0, 2026-12-23), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
 
 **Standing gap:** live smoke-testing during Phase 2 (2026-07-01) surfaced two real bugs missed by build/test verification alone — a pre-existing `NullReferenceException` in `GetPageOfItems` when page-item detection exhausts its retries with `LogScreenshots` enabled, and a cancel-latency regression (same method's retry loop had no `CancelRequested` check, so Stop couldn't interrupt it — previously masked by the crash). Both fixed and verified live. A full scan was also run live after the `IScanProgressReporter` seam (§2.5's first slice) landed, confirming progress display, error reporting, and cancel all still behave identically now that scan logic goes through the injected interface instead of the static `UserInterface` directly. This is a reminder that build+test-green doesn't substitute for live verification on a scan-heavy, UI-automation-driven app like this one; keep testing live where practical as Phase 2 continues.
 
@@ -737,7 +737,7 @@ access to the running app in this environment — the user pasted screenshots ea
   - Done, live-verified by the user (2026-12-23): launching from the last page (`8cfa194`) and
     scanning in the packaged build (`1a1ab1a`).
   - When a copy is already installed, setup offers update/repair or uninstall (added 2026-12-23).
-    LIVE-VERIFY NEEDED: update, repair, uninstall and cancel.
+    Updating worked on the user's PC. LIVE-VERIFY NEEDED: repair, uninstall and cancel.
   - Setup bundles the ViGEmBus driver and Visual C++ runtime and offers whichever is missing (added
     2026-12-23). LIVE-VERIFY NEEDED on a PC without them. Uninstalling the app leaves both in place,
     since other programs may use them. The portable zip still needs them installed by hand.
@@ -1181,25 +1181,42 @@ Updated 2026-12-23. Phases 0 and 1 and the scan-input revamp (§6c) are complete
 done, and Phase 3 is in progress. The order below is a suggestion, not a decision.
 
 1. **Release `v2.0.0-alpha.2`.** The published `v2.0.0-alpha` shows an error at launch; fixed in
-   `e5775f6`. Before tagging:
-   - Live-check the item-count dialog's return to the game (`bc4f502`) and the status text layout
-     (`9cbeb2d`).
-   - Done 2026-12-23: `AppInfo.PreReleaseTag` is `-alpha.2`, and `release.yml` marks tags with a
-     suffix as prereleases.
-   - Ships with `InventoryKamera/inventorylists/` (game data 7.3.0, including Cryo for the Traveler
-     and manequins), copied into every build. Refresh that folder before each release.
+   `e5775f6`. Tag only on the user's word. Before tagging:
+   - Two character scans in a row that match, on a build with `481c7b5`.
+   - One full scan with weapons, artifacts and items: the game gets focus back after the item-count
+     dialog (`bc4f502`), the status text fits (`9cbeb2d`), and the Traveler gets no fake Dull Blade
+     (`5684d4a`).
+   - Installer: Repair, Uninstall and Cancel (§3.6). Updating over an older version worked on the
+     user's PC.
+   - Finish the release notes.
+   - Refresh `InventoryKamera/inventorylists/` (now 7.3.0) if newer game data is out.
 2. **Fix Materials/Dev-Items quantities after scrolling** — see §6c's PLANNED entry. Wrong counts can
-   reach exports without a warning.
-3. **First-time setup** (§3.5): the small version, planned for after alpha.2 (user decision,
+   reach exports without a warning. Try the text-color filter from `481c7b5` here first; untested.
+3. **Prerelease-aware update check** (§3.6): alpha users aren't told about newer alphas or the final
+   2.0.0. Small, and separate from the rest of the updater.
+4. **First-time setup** (§3.5): the small version, planned for after alpha.2 (user decision,
    2026-12-23).
-4. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.
-5. **Installer and in-app updater** (§3.6): ship the existing installer first, then build the updater.
-6. **Artifact sort-mode selection** (§6c), so artifact filters can stop a scan early.
-7. **Full setup wizard** (§3.5) and keyboard navigation (§3.4).
-8. **Merge to `master` and release 2.0.0.** Until §3.6's version comparison lands, 2.0.0 alpha users
-   won't be notified of the final 2.0.0.
+5. **Faster character scan.** A scan before `481c7b5` took 226s for 106 characters. Most of the
+   time to save is in name retries and constellation checks.
+6. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.
+7. **In-app updater** (§3.6): download and run the new installer.
+8. **Artifact sort-mode selection** (§6c), so artifact filters can stop a scan early.
+9. **Full setup wizard** (§3.5) and keyboard navigation (§3.4).
+10. **Merge to `master` and release 2.0.0.** Item 3 has to ship in an alpha first, or its users won't
+    be notified.
+
+Character scan fixes made 2026-12-23:
+- Skipped characters are revisited, and a stale screen no longer drops the next one (`a4ba238`,
+  `966f9c0`).
+- Impossible levels are rejected (`5684d4a`).
+- Ayaka's and Sandrone's constellation talent order is corrected, in the list and its builder
+  (`d710c2a`). Ayaka's export is confirmed; a full game data update with the new builder isn't.
+- Talents and constellations are read by text color, because background sparkles corrupted the OCR
+  (`481c7b5`). Saved talent crops went from 84 to 105 of 106 correct. LIVE-VERIFY NEEDED.
 
 Unscheduled:
+- **Code signing:** removes the installer's "unknown publisher" warning. SignPath has a free program
+  for open-source projects; the user would have to apply.
 - **HDR/overlays:** still unresolved; WGC was tried and reverted. Follow §6b's "If this gets
   revisited" notes (confirm the SDR-brightness theory first; prefer detect-and-warn).
 - **Phase 2 loose ends:** static lookup dictionaries (§2.1), typed data models (§2.4), and
