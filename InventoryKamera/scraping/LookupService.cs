@@ -1,5 +1,6 @@
 using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace InventoryKamera
 {
@@ -43,6 +44,34 @@ namespace InventoryKamera
         internal static bool IsEnhancementMaterial(string material, ICollection<string> enhancementMaterials, Dictionary<string, string> materials)
         {
             return enhancementMaterials.Contains(material.ToLower()) || materials.ContainsValue(material) || materials.ContainsKey(material.ToLower());
+        }
+
+        internal static string FindNameConflict(string traveler, string wanderer, string manequin1, string manequin2, ICollection<string> characterKeys)
+        {
+            var names = new[]
+            {
+                (key: "traveler", label: "Traveler", name: traveler),
+                (key: "wanderer", label: "Wanderer", name: wanderer),
+                (key: "manequin1", label: "female Manekin", name: manequin1),
+                (key: "manequin2", label: "male Manekin", name: manequin2),
+            }.Select(character =>
+            {
+                string name = (character.name ?? "").ConvertToGood().ToLower();
+                return (character.key, character.label, name: name == "" ? character.key : name);
+            }).ToList();
+
+            var shared = names.GroupBy(character => character.name).FirstOrDefault(group => group.Count() > 1);
+            if (shared != null)
+                return $"Your {string.Join(" and ", shared.Select(character => character.label))} have the same name. " +
+                    "Kamera can't tell them apart, so rename one in the game, update it under Options, then scan again.";
+
+            foreach (var character in names)
+            {
+                if (characterKeys.Contains(character.name) && !names.Any(other => other.key == character.name))
+                    return $"Your {character.label} has the same name as another character in the game. " +
+                        "Kamera can't tell them apart, so rename yours in the game, update it under Options, then scan again.";
+            }
+            return null;
         }
 
         internal static bool IsValidWeapon(string weapon, Dictionary<string, string> weapons)

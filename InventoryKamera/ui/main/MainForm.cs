@@ -457,6 +457,14 @@ namespace InventoryKamera
                 return false;
             }
 
+            string nameConflict = LookupService.FindNameConflict(settings.TravelerName, settings.WandererName,
+                settings.Manequin1Name, settings.Manequin2Name, GenshinProcesor.Characters.Keys);
+            if (nameConflict != null && (settings.ScanCharacters || settings.ScanWeapons || settings.ScanArtifacts))
+            {
+                MessageBox.Show(nameConflict, "Pre-flight Check Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
             try
             {
                 Navigation.Initialize();

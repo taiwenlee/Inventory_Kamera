@@ -156,6 +156,16 @@ namespace InventoryKamera
 				else Logger.Warn("characters.json has no {0} entry; that manequin won't be recognized.", key);
 			}
 
+			string travelerName = (string)GenshinProcesor.Characters["traveler"]["CustomName"];
+			string nameConflict = LookupService.FindNameConflict(travelerName, scanSettings.WandererName,
+				scanSettings.Manequin1Name, scanSettings.Manequin2Name, GenshinProcesor.Characters.Keys);
+			if (nameConflict != null && (scanSettings.ScanCharacters || scanSettings.ScanWeapons || scanSettings.ScanArtifacts))
+			{
+				progressReporter.AddError(nameConflict);
+				CancelRequested = true;
+				return;
+			}
+
 			bool scanInventory = scanSettings.ScanWeapons || scanSettings.ScanArtifacts
 				|| scanSettings.ScanCharDevItems || scanSettings.ScanMaterials;
 			bool workerChannelCompleted = false;

@@ -6,6 +6,29 @@ namespace InventoryKamera.Tests
 {
     public class LookupServiceTests
     {
+        private static readonly string[] CharacterKeys = { "traveler", "wanderer", "manequin1", "manequin2", "venti" };
+
+        [Theory]
+        [InlineData("", "Wanderer", "Manequin1", "Manequin2")]
+        [InlineData("Lumine", "Scara", "Sweety", "Buddy")]
+        [InlineData(null, "", "", "")]
+        [InlineData("Wanderer", "Scara", "Sweety", "Buddy")]
+        public void FindNameConflict_AllowsDifferentNames(string traveler, string wanderer, string manequin1, string manequin2)
+        {
+            Assert.Null(LookupService.FindNameConflict(traveler, wanderer, manequin1, manequin2, CharacterKeys));
+        }
+
+        [Theory]
+        [InlineData("Lumine", "Wanderer", "LUMINE", "Buddy", "Your Traveler and female Manekin have the same name.")]
+        [InlineData("Lumine", "lu mine", "Sweety", "Buddy", "Your Traveler and Wanderer have the same name.")]
+        [InlineData("Lumine", "Wanderer", "Sweety", "sweety", "Your female Manekin and male Manekin have the same name.")]
+        [InlineData("Wanderer", "", "Sweety", "Buddy", "Your Traveler and Wanderer have the same name.")]
+        [InlineData("Venti", "Wanderer", "Sweety", "Buddy", "Your Traveler has the same name as another character in the game.")]
+        public void FindNameConflict_NamesTheMatchingCharacters(string traveler, string wanderer, string manequin1, string manequin2, string expected)
+        {
+            Assert.StartsWith(expected, LookupService.FindNameConflict(traveler, wanderer, manequin1, manequin2, CharacterKeys));
+        }
+
         [Fact]
         public void IsValidMaterial_MatchesByValueOrLowercaseKey()
         {

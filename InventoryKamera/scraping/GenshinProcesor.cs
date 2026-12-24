@@ -105,7 +105,7 @@ namespace InventoryKamera
 			target = target.ConvertToGood().ToLower();
 			name = name.ConvertToGood().ToLower();
 
-			if (target == name) return;
+			if (target == name || name == "") return;
 
 			if (Characters.TryGetValue(name, out _))
 			{
