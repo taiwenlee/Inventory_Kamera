@@ -786,7 +786,7 @@
     ],
     "ConstellationOrder": [
       "burst",
-      "burst"
+      "skill"
     ],
     "Element": [
       "cryo"
@@ -1380,7 +1380,7 @@
       "Narcissorolegium"
     ],
     "ConstellationOrder": [
-      "burst",
+      "auto",
       "burst"
     ],
     "Element": [

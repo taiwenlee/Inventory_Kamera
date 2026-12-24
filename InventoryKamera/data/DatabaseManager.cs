@@ -45,6 +45,7 @@ namespace InventoryKamera
         private const string ConstellationsURL = repoBaseURL + "ExcelBinOutput/FetterInfoExcelConfigData.json";
         private const string TalentsURL = repoBaseURL + "ExcelBinOutput/AvatarTalentExcelConfigData.json";
         private const string SkillsURL = repoBaseURL + "ExcelBinOutput/AvatarSkillExcelConfigData.json";
+        private const string SkillDepotsURL = repoBaseURL + "ExcelBinOutput/AvatarSkillDepotExcelConfigData.json";
 
         private const string ArtifactsDisplayItemURL = repoBaseURL + "ExcelBinOutput/DisplayItemExcelConfigData.json";
         private const string ArtifactsCodex = repoBaseURL + "ExcelBinOutput/ReliquaryCodexExcelConfigData.json";
@@ -348,6 +349,12 @@ namespace InventoryKamera
             return status;
         }
 
+        internal static string GetLeveledTalent(string description, IList<string> skillNames)
+        {
+            if (description.Contains("Normal Attack") || (skillNames[0] != "" && description.Contains(skillNames[0]))) return "auto";
+            return skillNames.Skip(1).Any(name => name != "" && description.Contains(name)) ? "skill" : "burst";
+        }
+
         private UpdateStatus UpdateCharacters(bool force)
         {
             var status = UpdateStatus.Skipped;
@@ -395,6 +402,7 @@ namespace InventoryKamera
                 var constellations = JArray.Parse(LoadJsonFromURLAsync(ConstellationsURL)).ToObject<List<JObject>>();
                 var talents = JArray.Parse(LoadJsonFromURLAsync(TalentsURL)).ToObject<List<JObject>>();
                 var skills = JArray.Parse(LoadJsonFromURLAsync(SkillsURL)).ToObject<List<JObject>>();
+                var skillDepots = JArray.Parse(LoadJsonFromURLAsync(SkillDepotsURL)).ToObject<List<JObject>>();
 
                 characters.RemoveAll(c => !c.ContainsKey("useType") || c["useType"].ToString() != "AVATAR_FORMAL");
 
@@ -418,7 +426,6 @@ namespace InventoryKamera
                         string const3Description = "";
                         string const5Description = "";
                         string skill = "";
-                        string auto = "Normal Attack";
 
                         var value = new JObject();
 
@@ -485,16 +492,17 @@ namespace InventoryKamera
                             else // Any other character that isn't traveler
                             {
 
-                                var characterSkill = skills.FirstOrDefault(entry => entry.Value<string>("skillIcon")?.Contains($"Skill_S_{name}") == true);
+                                var depot = skillDepots.FirstOrDefault(entry => (int)entry["id"] == (int)character["skillDepotId"]);
+                                var skillNames = (depot?["skills"] ?? new JArray())
+                                    .Select(id => skills.FirstOrDefault(entry => (int)entry["id"] == (int)id)?["nameTextMapHash"]?.ToString())
+                                    .Select(hash => hash != null && Mappings.ContainsKey(hash) ? Mappings[hash].ToString() : "")
+                                    .ToList();
 
-                                if (characterSkill == null)
+                                if (skillNames.Count < 2 || skillNames[1] == "")
                                 {
                                     Logger.Debug("Skipping {0} - no skill data available", name);
                                     return;
                                 }
-
-                                skill = characterSkill["nameTextMapHash"].ToString();
-                                skill = Mappings[skill].ToString();
 
                                 value.Add("ConstellationName", new JArray
                                 {
@@ -507,34 +515,13 @@ namespace InventoryKamera
                                 const3Description = talents.Where(entry => entry.Value<string>("icon")?.Contains(name) == true).ElementAt(2)["descTextMapHash"].ToString();
                                 const3Description = Mappings[const3Description].ToString();
 
-                                if (const3Description.Contains(auto))
-                                {
-                                    constellationOrder.Add("auto");
-                                } else if (const3Description.Contains(skill))
-                                {
-                                    constellationOrder.Add("skill");
-                                }
-                                else
-                                {
-                                    constellationOrder.Add("burst");
-                                }
+                                constellationOrder.Add(GetLeveledTalent(const3Description, skillNames));
 
                                 // The skill/burst name is always mentioned in the constellation's description so we'll check for it
                                 const5Description = talents.Where(entry => entry.Value<string>("icon")?.Contains(name) == true).ElementAt(4)["descTextMapHash"].ToString();
                                 const5Description = Mappings[const5Description].ToString();
 
-                                if (const5Description.Contains(auto))
-                                {
-                                    constellationOrder.Add("auto");
-                                }
-                                else if (const5Description.Contains(skill))
-                                {
-                                    constellationOrder.Add("skill");
-                                }
-                                else
-                                {
-                                    constellationOrder.Add("burst");
-                                }
+                                constellationOrder.Add(GetLeveledTalent(const5Description, skillNames));
 
                                 value.Add("ConstellationOrder", constellationOrder);
 
