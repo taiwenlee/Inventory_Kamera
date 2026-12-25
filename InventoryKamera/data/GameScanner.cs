@@ -264,23 +264,10 @@ namespace InventoryKamera
 
 						if (scanSettings.ScanCharacters && !CancelRequested)
 						{
-							if (scanInventory)
-							{
-								// We're still in controller mode sitting in the Inventory menu. Back all
-								// the way out to the unpaused free-roam state before opening the Character
-								// menu, and give the menu-close animation generous time to finish -- the
-								// Character-menu entry re-opens the pause menu assuming a cold [0,0]
-								// tab-bar start (see EnterCharacterMenu), which only holds from free-roam.
-								// This replaces the old between-phase controller disconnect/reconnect.
-								Logger.Info("Backing out of inventory to free-roam before character scan...");
-								controller.MashBack();
-								Thread.Sleep(Math.Max(4000, InventoryScraper.ScaledControllerDelay(3000)));
-							}
-
 							Logger.Info("Scanning characters...");
 							try
 							{
-								characterScraper.ScanCharacters(controller, ref Characters);
+								characterScraper.ScanCharacters(controller, ref Characters, fromInventory: scanInventory);
 							}
 							catch (ScanStartException ex) when (scanInventory) { progressReporter.AddError(ex.Message); }
 							catch (ScanStartException) { throw; }

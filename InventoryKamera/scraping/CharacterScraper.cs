@@ -111,13 +111,23 @@ namespace InventoryKamera
 		/// <paramref name="Characters"/> is scanned up to <see cref="NumOfCharToScan"/> entries (0 =
 		/// whole roster).
 		/// </summary>
-		public void ScanCharacters(GameController controller, ref List<Character> Characters)
+		public void ScanCharacters(GameController controller, ref List<Character> Characters, bool fromInventory = false)
 		{
 			int maxToScan = NumOfCharToScan;
 			if (maxToScan != 0) progressReporter.SetCharacter_Max(maxToScan);
 			progressReporter.ResetCharacterDisplay();
 
-			EnterCharacterMenu(controller);
+			if (!fromInventory)
+			{
+				EnterCharacterMenu(controller);
+			}
+			else if (!SwitchFromInventory(controller) && !GameScanner.CancelRequested)
+			{
+				Logger.Warn("The character screen didn't open from the inventory; going back to the game to open it.");
+				controller.MashBack();
+				Thread.Sleep(Math.Max(4000, InventoryScraper.ScaledControllerDelay(3000)));
+				EnterCharacterMenu(controller);
+			}
 
 			string firstName = null;
 			var scanned = new HashSet<string>();
@@ -450,11 +460,7 @@ namespace InventoryKamera
 		/// last-viewed tab, see <see cref="InventoryScraper.SwitchToTab"/>), the pause menu's own
 		/// top-level tab bar resets to [0,0] every time it's opened fresh from gameplay -- so
 		/// Move(Right,2) then Move(Down,1) from [0,0] is always correct here, provided this is
-		/// entered from the unpaused free-roam state. The caller guarantees that: characters run in
-		/// the same single controller session as the inventory phases, and
-		/// <c>InventoryKamera.GatherData</c> explicitly backs out to free-roam (MashBack + a
-		/// generous settle wait) before this runs when an inventory phase preceded it. The leading
-		/// Escape + MashBack below are a belt-and-suspenders reset on top of that.
+		/// entered from the unpaused free-roam state.
 		/// </summary>
 		private void EnterCharacterMenu(GameController controller)
 		{
@@ -479,6 +485,29 @@ namespace InventoryKamera
 			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600));
 			controller.TapButton(Xbox360Button.B, holdMs: InventoryScraper.ScaledControllerDelay(300));
 			Thread.Sleep(Math.Max(3000, InventoryScraper.ScaledControllerDelay(2000)));
+		}
+
+		private bool SwitchFromInventory(GameController controller)
+		{
+			int moveDelay = InventoryScraper.ScaledControllerDelay(300);
+
+			controller.TapButton(Xbox360Button.A);
+			Thread.Sleep(Math.Max(1500, InventoryScraper.ScaledControllerDelay(2000)));
+			controller.Move(GameController.MenuDirection.Right, 2, holdMs: moveDelay, settleMs: moveDelay);
+			controller.Move(GameController.MenuDirection.Up, 1, holdMs: moveDelay, settleMs: moveDelay);
+			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600));
+			if (scanSettings.LogScreenshots)
+			{
+				Directory.CreateDirectory("./logging/characters");
+				using (var screenshot = Navigation.CaptureWindow())
+					screenshot.Save("./logging/characters/menu_before_characters.png");
+			}
+			controller.TapButton(Xbox360Button.B, holdMs: moveDelay);
+			Thread.Sleep(Math.Max(3000, InventoryScraper.ScaledControllerDelay(2000)));
+
+			string name = null, element = null;
+			ScanNameAndElement(ref name, ref element, (_, _) => false);
+			return !string.IsNullOrWhiteSpace(name);
 		}
 
 		private bool VerifyOnExpectedCharacter(GameController controller, Character character, List<RosterSlot> slots, int lap, string phaseLabel)
