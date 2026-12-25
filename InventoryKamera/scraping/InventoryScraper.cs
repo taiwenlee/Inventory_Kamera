@@ -464,6 +464,27 @@ namespace InventoryKamera
             return Array.IndexOf(normalizedTabs, matchedNormalized);
         }
 
+        internal string DetectCurrentTab()
+        {
+            int index = DetectCurrentTabIndexWithRetries(out _);
+            return index < 0 ? null : ControllerInventoryTabNames[index];
+        }
+
+        private int DetectCurrentTabIndexWithRetries(out string rawText)
+        {
+            Thread.Sleep(ScaledControllerDelay(500));
+
+            const int maxDetectAttempts = 3;
+            for (int attempt = 1; ; attempt++)
+            {
+                int index = DetectCurrentTabIndex(out rawText);
+                if (index >= 0 || attempt == maxDetectAttempts) return index;
+
+                Logger.Warn("Tab detection attempt {0} failed (raw=\"{1}\") -- retrying.", attempt, rawText);
+                Thread.Sleep(ScaledControllerDelay(300));
+            }
+        }
+
         /// <summary>
         /// Switches to <paramref name="targetTab"/> from wherever the cursor currently is, cycling
         /// LB/RB (the inventory sub-tab row's own input, distinct from the pause menu's stick-driven
@@ -490,24 +511,7 @@ namespace InventoryKamera
             }
             else
             {
-                Thread.Sleep(ScaledControllerDelay(500));
-
-                // Detection can also flake even with the settle above -- retry a few times before
-                // giving up, rather than treating a -1 "undetected" index as a valid array index in
-                // the step-count math below. That silently produced a plausible-but-wrong step count
-                // once (2 presses instead of 1), which would land on the wrong tab entirely and scan
-                // garbage data with no visible error.
-                currentIndex = -1;
-                const int maxDetectAttempts = 3;
-                for (int attempt = 1; attempt <= maxDetectAttempts && currentIndex < 0; attempt++)
-                {
-                    currentIndex = DetectCurrentTabIndex(out rawText);
-                    if (currentIndex < 0 && attempt < maxDetectAttempts)
-                    {
-                        Logger.Warn("Tab detection attempt {0} failed (raw=\"{1}\") -- retrying.", attempt, rawText);
-                        Thread.Sleep(ScaledControllerDelay(300));
-                    }
-                }
+                currentIndex = DetectCurrentTabIndexWithRetries(out rawText);
             }
 
             int targetIndex = Array.IndexOf(ControllerInventoryTabNames, targetTab);

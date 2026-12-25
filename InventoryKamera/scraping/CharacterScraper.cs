@@ -235,6 +235,9 @@ namespace InventoryKamera
 					Directory.CreateDirectory("./logging/characters");
 					using (var screenshot = Navigation.CaptureWindow())
 						screenshot.Save($"./logging/characters/unrecognized_{unrecognizedCount}.png");
+
+					if (unrecognizedCount >= 3 && slots.Count == 0 && !GameScanner.CancelRequested)
+						throw ScanStartException.MenuNotOpened("character screen");
 				}
 
 				controller.TapButton(Xbox360Button.RightShoulder, InventoryScraper.ScaledControllerDelay(80));

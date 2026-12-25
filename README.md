@@ -56,6 +56,7 @@ To upgrade from a previous version, download a newer release and unzip its files
         > Additionally, HDR is not currently supported. If you experience scanning issues, please make sure this is disabled in Windows Settings
    - Under `Controls`, set _Control Type_ to Keyboard.
      - If you rebound keys (inventory (default: B), character screen (default: C), or selecting character 1 (default: 1)) revert your binding to default or set up the new key binding in Inventory Kamera.
+   - **Required:** Under `Controls`, turn on the setting that automatically switches between keyboard and controller. Inventory Kamera scans with a virtual controller, so the scan won't work if the game stays on keyboard controls.
 
 ## How to configure Inventory Kamera
 

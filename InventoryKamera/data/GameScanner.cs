@@ -161,9 +161,7 @@ namespace InventoryKamera
 				scanSettings.Manequin1Name, scanSettings.Manequin2Name, GenshinProcesor.Characters.Keys);
 			if (nameConflict != null && (scanSettings.ScanCharacters || scanSettings.ScanWeapons || scanSettings.ScanArtifacts))
 			{
-				progressReporter.AddError(nameConflict);
-				CancelRequested = true;
-				return;
+				throw new ScanStartException(nameConflict);
 			}
 
 			bool scanInventory = scanSettings.ScanWeapons || scanSettings.ScanArtifacts
@@ -192,7 +190,8 @@ namespace InventoryKamera
 								progressReporter.AddError(ex.Message + "\n" + ex.StackTrace);
 							}
 
-							string currentTab = null;
+							string currentTab = CancelRequested ? null : weaponScraper.DetectCurrentTab();
+							if (currentTab == null && !CancelRequested) throw ScanStartException.MenuNotOpened("inventory");
 
 							if (scanSettings.ScanWeapons && !CancelRequested)
 							{
@@ -283,6 +282,8 @@ namespace InventoryKamera
 							{
 								characterScraper.ScanCharacters(controller, ref Characters);
 							}
+							catch (ScanStartException ex) when (scanInventory) { progressReporter.AddError(ex.Message); }
+							catch (ScanStartException) { throw; }
 							catch (Exception ex)
 							{
 								progressReporter.AddError(ex.Message + "\n" + ex.StackTrace);

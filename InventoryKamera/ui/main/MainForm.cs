@@ -624,6 +624,19 @@ namespace InventoryKamera
                     {
                         scanViewModel.AddError(ex.ToString());
                     }
+                    catch (ScanStartException ex)
+                    {
+                        Logger.Warn("Scan could not start: {0}", ex.Message);
+                        ResetUI();
+                        data?.StopImageProcessorWorkers();
+                        scanViewModel.AddError(ex.Message);
+                        scanViewModel.SetProgramStatus("Scan aborted", ok: false);
+                        Invoke((System.Windows.Forms.MethodInvoker)delegate
+                        {
+                            Activate();
+                            MessageBox.Show(this, ex.Message, "Scan Couldn't Start", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        });
+                    }
                     catch (Exception ex)
                     {
                         // Workers can get stuck if the thread is aborted or an exception is raised
