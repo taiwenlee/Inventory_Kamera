@@ -846,6 +846,7 @@ namespace InventoryKamera
 		private int ScanLevel(ref bool ascended)
 		{
             int attempt = 0;
+			(int level, int maxLevel)? previous = null;
 
 			// Shared x/width/height; only the y position shifts by aspect ratio (see doc comment).
 			Rectangle region = new Rectangle(
@@ -866,7 +867,8 @@ namespace InventoryKamera
 				string text = ocrService.AnalyzeText(n).Trim();
 				Logger.Debug("Scanned character level as {0}", text);
 
-				if (TryParseLevel(text, out int level, out int maxLevel))
+				bool parsed = TryParseLevel(text, out int level, out int maxLevel);
+				if (parsed && (level == maxLevel || previous == (level, maxLevel)))
 				{
 					maxLevel = (int)Math.Round(maxLevel / 10.0, MidpointRounding.AwayFromZero) * 10;
 					ascended = 20 <= level && level < maxLevel;
@@ -876,7 +878,16 @@ namespace InventoryKamera
 					Logger.Debug("Parsed character level as {0}", level);
 					return level;
 				}
-				Logger.Debug("Failed to parse character level and ascension from {0} (text), retrying", text);
+				if (parsed)
+				{
+					Logger.Debug("Checking character level {0} / {1} again", level, maxLevel);
+					previous = (level, maxLevel);
+				}
+				else
+				{
+					Logger.Debug("Failed to parse character level and ascension from {0} (text), retrying", text);
+					previous = null;
+				}
 
 				attempt++;
 
