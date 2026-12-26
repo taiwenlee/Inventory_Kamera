@@ -1164,23 +1164,19 @@ pipeline → concurrency benchmark).
 
 ## 9. Immediate next step
 
-Updated 2026-12-23. Phases 0 and 1 and the scan-input revamp (§6c) are complete, Phase 2 is mostly
+Updated 2026-12-25. Phases 0 and 1 and the scan-input revamp (§6c) are complete, Phase 2 is mostly
 done, and Phase 3 is in progress. The order below is a suggestion, not a decision.
 
-1. **Release `v2.0.0-alpha.2`.** The published `v2.0.0-alpha` shows an error at launch; fixed in
-   `e5775f6`. Tag only on the user's word. Before tagging:
-   - Done, confirmed live 2026-12-23: two matching full scans of characters, weapons and artifacts; two
-     matching Dev Items and Materials scans; the game gets focus back after the item-count dialog
-     (`bc4f502`); no fake Dull Blade on the Traveler (`5684d4a`); updating, uninstalling and
-     reinstalling.
-   - Check that the status text fits (`9cbeb2d`), and the installer's Repair and Cancel (§3.6).
-   - Refresh `InventoryKamera/inventorylists/` (now 7.3.0) if newer game data is out.
+1. **Collect feedback on `v2.0.0-beta`**, then release 2.0.0. Tag only on the user's word. Before tagging:
+   - Fix issue 31: a failed version check stops a forced list update.
+   - Fresh-install test: uninstall Kamera and ViGEmBus, then use the installer.
+   - An old `v2.0.0` tag (`e49c035`, 2026-07-13) already exists on GitHub and has to be dealt with first.
 2. **Prerelease-aware update check** (§3.6): alpha users aren't told about newer alphas or the final
    2.0.0. Small, and separate from the rest of the updater.
 3. **First-time setup** (§3.5): the small version, planned for after alpha.2 (user decision,
    2026-12-23).
-4. **Faster character scan.** Now about 148s for 106 characters, down from 226s. Most of the time left
-   to save is probably in constellation checks.
+4. **Faster scan.** Done 2026-12-25 (`3eaa8b7`): 8:27 on Normal to 4:20 on Fastest for the same 4K
+   inventory, with matching exports at 3840x2160, 2560x1440, 1920x1080 and 1680x1050.
 5. **"Copy diagnostics" error panel** (§3.5), so preview testers can send useful bug reports.
 6. **In-app updater** (§3.6): download and run the new installer.
 7. **Artifact sort-mode selection** (§6c), so artifact filters can stop a scan early.

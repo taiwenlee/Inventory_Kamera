@@ -15,7 +15,7 @@ namespace InventoryKamera
         /// SemVer prerelease suffix for preview builds, e.g. "-alpha", "-alpha.2", "-preview.1".
         /// Set to "" for a stable release. This is the single line to edit when moving a preview along.
         /// </summary>
-        private const string PreReleaseTag = "-alpha.2";
+        private const string PreReleaseTag = "-beta";
 
         /// <summary>e.g. "2.0.0-alpha" for a preview, "2.0.0" once <see cref="PreReleaseTag"/> is "".</summary>
         public static string Version =>
