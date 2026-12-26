@@ -39,7 +39,7 @@ jobs:
           dotnet test tests/InventoryKamera.Tests/InventoryKamera.Tests.csproj -c Release | Tee-Object -FilePath test.log
           $code = $LASTEXITCODE
           if ($code -ne 0) {
-            $tail = (Get-Content test.log -Tail 30) -join "`n"
+            $tail = (Get-Content test.log | Where-Object { $_ -notmatch 'warning' } | Select-Object -Last 30) -join "`n"
             Write-Output "::error title=Tests failed::$($tail.Replace('%', '%25').Replace("`n", '%0A'))"
           }
           exit $code

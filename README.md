@@ -32,14 +32,21 @@ https://discord.gg/zh56aVWe3U
 
 ## Installing Inventory Kamera
 
-Before installing Inventory Kamera, please have **the following things installed on your device**:
+You need 64-bit Windows and [Genshin Impact](https://genshin.hoyoverse.com/) (or [YuanShen](https://ys.mihoyo.com/)).
 
-- [GenshinImpact.exe](https://genshin.hoyoverse.com/) or [YuanShen.exe](https://ys.mihoyo.com/) launcher
-- [Microsoft Visual C++ Redistributable for Visual Studio 2015-2022 (x86 or x64)](https://docs.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170#visual-studio-2015-2017-2019-and-2022), _**A computer restart may be required after installing this package for the first time**_
+1. Download `InventoryKamera-Setup-<version>.exe` from the [latest release](https://github.com/taiwenlee/Inventory_Kamera/releases/latest).
+2. Run it. If Windows shows "Windows protected your PC", click _More info_, then _Run anyway_. This appears because the installer isn't signed.
+3. If the installer lists _Missing requirements_, leave them ticked. Inventory Kamera can't scan without them:
+   - **ViGEmBus**, the driver for the virtual controller that moves through the game's menus.
+   - **Microsoft Visual C++ runtime**, which is needed to read text.
+4. Start Inventory Kamera and allow the administrator prompt. It needs this to interact with the game.
+5. Follow [Setting up Genshin Impact](#setting-up-genshin-impact) before your first scan. One of those settings is required.
 
-[Download the latest version of Inventory Kamera here](https://github.com/taiwenlee/Inventory_Kamera/releases/latest) and unzip its files into a folder of your choosing, then launch the extracted .exe file. It will likely prompt you for Security and/or User Access. This access is required to interact with the game.
+To upgrade, run the newer installer.
 
-To upgrade from a previous version, download a newer release and unzip its files into the current Inventory Kamera location (allow it to replace old files when prompted) or a new folder of your choosing.
+### Using the zip instead
+
+Each release also has a zip that doesn't need installing. Install [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) and the [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe) yourself, unzip the files into a folder of your choosing, then run `InventoryKamera.exe`. To upgrade, unzip the newer release over the old files.
 
 ## Setting up Genshin Impact
 
@@ -73,7 +80,7 @@ Before starting the scanner, you can (optionally) edit the following options:
 1. Start the Inventory Kamera scan by **leaving the game with the Paimon Menu open** and clicking 'Scan'.
 > **Warning**
 >
-> While scanning, **do not use your mouse or keyboard**. The scanner uses keyboard and mouse input to automate scanning.
+> While scanning, **do not use your mouse or keyboard**. The scanner controls the game with a virtual controller and keyboard input, and your own input can interrupt it.
 >
 > If you want to terminate the scan early, you can press `ENTER` button at any time. This will cancel the scan, and the application will not automatically output any scanned results. You may press the 'Export Scanned Data' button to force the export of the most recently collected data (whether it's complete or incomplete).
 

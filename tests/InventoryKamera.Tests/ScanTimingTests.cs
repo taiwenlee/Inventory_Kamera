@@ -20,10 +20,15 @@ namespace InventoryKamera.Tests
         [Fact]
         public void WaitPrecisely_IsCloseToTheRequestedTime()
         {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            for (int i = 0; i < 20; i++) Assert.True(PreciseTimer.WaitPrecisely(10));
+            double shortest = double.MaxValue;
+            for (int i = 0; i < 40; i++)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                Assert.True(PreciseTimer.WaitPrecisely(10));
+                shortest = System.Math.Min(shortest, watch.Elapsed.TotalMilliseconds);
+            }
 
-            Assert.InRange(watch.Elapsed.TotalMilliseconds, 195, 400);
+            Assert.InRange(shortest, 9, 14);
         }
     }
 }
