@@ -1091,30 +1091,15 @@ namespace InventoryKamera
 			while (attempt < 20)
 			{
 				Bitmap bm = Navigation.CaptureRegion(region);
-				Bitmap n;
-				if (attempt < 14)
+				List<int> levels = ReadTalentLevels(bm, talentReadMethod);
+				for (int step = 1; attempt >= 2 && levels.Count < requiredRows && step < TalentReadMethods; step++)
 				{
-					n = GenshinProcesor.IsolateColors(bm, 40, TalentLevelColor, BoostedTalentLevelColor);
+					int method = (talentReadMethod + step) % TalentReadMethods;
+					List<int> retry = ReadTalentLevels(bm, method);
+					if (retry.Count < requiredRows) continue;
+					levels = retry;
+					talentReadMethod = method;
 				}
-				else
-				{
-					using (Bitmap resized = GenshinProcesor.ResizeImage(bm, bm.Width * 2, bm.Height * 2))
-						n = imagePreprocessor.ConvertToGrayscale(resized);
-					imagePreprocessor.SetContrast(60, ref n);
-					imagePreprocessor.SetInvert(ref n);
-				}
-
-				var lines = ocrService.AnalyzeText(n, Tesseract.PageSegMode.SingleBlock).Trim().Split('\n');
-
-				var levels = new List<int>();
-				foreach (var line in lines)
-				{
-					var match = Regex.Match(line, @"[Ll][Vv]\.?\s*(\d+)");
-					if (match.Success && int.TryParse(match.Groups[1].Value, out int lvl) && lvl >= 1 && lvl <= 15)
-						levels.Add(lvl);
-				}
-
-				levels = levels.Take(requiredRows).ToList();
 				bool complete = levels.Count == requiredRows;
 
 				if (complete && previousLevels != null && levels.SequenceEqual(previousLevels))
@@ -1129,7 +1114,6 @@ namespace InventoryKamera
 					LogCharacterScreenshot(character.NameGOOD, "talents", region);
 					LogCharacterWindow(character.NameGOOD, "talents");
 
-					n.Dispose();
 					bm.Dispose();
 					break;
 				}
@@ -1139,7 +1123,6 @@ namespace InventoryKamera
 				else if (previousLevels != null)
 					Logger.Debug("Controller talent scan: read {0} after {1}, retrying", string.Join("/", levels), string.Join("/", previousLevels));
 				previousLevels = complete ? levels : null;
-				n.Dispose();
 				bm.Dispose();
 				attempt++;
 				Navigation.SystemWait(Navigation.Speed.Fast);
@@ -1154,6 +1137,47 @@ namespace InventoryKamera
 			}
 
 			return talents;
+		}
+
+		internal const int TalentReadMethods = 5;
+		private int talentReadMethod;
+
+		internal List<int> ReadTalentLevels(Bitmap source, int method)
+		{
+			using (Bitmap prepared = PrepareTalentImage(source, method))
+			{
+				var levels = new List<int>();
+				foreach (var line in ocrService.AnalyzeText(prepared, Tesseract.PageSegMode.SingleBlock).Trim().Split('\n'))
+				{
+					var match = Regex.Match(line, @"[Ll][Vv]\.?\s*(\d+)");
+					if (match.Success && int.TryParse(match.Groups[1].Value, out int level) && level >= 1 && level <= 15)
+						levels.Add(level);
+				}
+				return levels.Take(3).ToList();
+			}
+		}
+
+		private Bitmap PrepareTalentImage(Bitmap source, int method)
+		{
+			switch (method)
+			{
+				case 0:
+					return GenshinProcesor.IsolateColors(source, 40, TalentLevelColor, BoostedTalentLevelColor);
+				case 1:
+					using (Bitmap isolated = GenshinProcesor.IsolateColors(source, 80, TalentLevelColor, BoostedTalentLevelColor))
+						return GenshinProcesor.ResizeImage(isolated, isolated.Width * 2, isolated.Height * 2);
+				case 2:
+					return GenshinProcesor.IsolateColors(source, 100, TalentLevelColor, BoostedTalentLevelColor);
+				case 3:
+					return GenshinProcesor.IsolateColors(source, 60, TalentLevelColor, BoostedTalentLevelColor);
+				default:
+					Bitmap gray;
+					using (Bitmap resized = GenshinProcesor.ResizeImage(source, source.Width * 2, source.Height * 2))
+						gray = imagePreprocessor.ConvertToGrayscale(resized);
+					imagePreprocessor.SetContrast(60, ref gray);
+					imagePreprocessor.SetInvert(ref gray);
+					return gray;
+			}
 		}
 	}
 }
