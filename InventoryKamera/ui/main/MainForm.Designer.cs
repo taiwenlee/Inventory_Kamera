@@ -423,7 +423,7 @@ namespace InventoryKamera
             Github_Label.Size = new System.Drawing.Size(116, 19);
             Github_Label.TabIndex = 52;
             Github_Label.TabStop = true;
-            Github_Label.Text = "Github Mainpage";
+            Github_Label.Text = "GitHub page";
             Github_Label.LinkClicked += Github_Label_LinkClicked;
             // 
             // ErrorLog_TextBox
@@ -443,15 +443,15 @@ namespace InventoryKamera
             // ErrorLog_Label
             // 
             ErrorLog_Label.AutoSize = true;
-            ErrorLog_Label.BackColor = System.Drawing.SystemColors.Desktop;
+            ErrorLog_Label.BackColor = System.Drawing.Color.Transparent;
             ErrorLog_Label.Cursor = System.Windows.Forms.Cursors.Hand;
-            ErrorLog_Label.ForeColor = System.Drawing.Color.Red;
+            ErrorLog_Label.ForeColor = System.Drawing.Color.FromArgb(255, 128, 118);
             ErrorLog_Label.Location = new System.Drawing.Point(14, 444);
             ErrorLog_Label.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             ErrorLog_Label.Name = "ErrorLog_Label";
             ErrorLog_Label.Size = new System.Drawing.Size(225, 25);
             ErrorLog_Label.TabIndex = 54;
-            ErrorLog_Label.Text = "Error Log:  ( scroll/click me)";
+            ErrorLog_Label.Text = "Error Log";
             ErrorLog_Label.Click += ErrorLog_Label_Click;
             // 
             // ErrorReport_Label
@@ -463,19 +463,19 @@ namespace InventoryKamera
             ErrorReport_Label.Name = "ErrorReport_Label";
             ErrorReport_Label.Size = new System.Drawing.Size(204, 25);
             ErrorReport_Label.TabIndex = 59;
-            ErrorReport_Label.Text = "Got Errors? Report Here:";
+            ErrorReport_Label.Text = "Got errors? Report here:";
             // 
             // IssuesPage_Label
             // 
             IssuesPage_Label.AutoSize = true;
             IssuesPage_Label.LinkColor = System.Drawing.Color.FromArgb(0, 192, 0);
-            IssuesPage_Label.Location = new System.Drawing.Point(1054, 444);
+            IssuesPage_Label.Location = new System.Drawing.Point(1070, 444);
             IssuesPage_Label.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             IssuesPage_Label.Name = "IssuesPage_Label";
             IssuesPage_Label.Size = new System.Drawing.Size(95, 25);
             IssuesPage_Label.TabIndex = 60;
             IssuesPage_Label.TabStop = true;
-            IssuesPage_Label.Text = "Issue Page";
+            IssuesPage_Label.Text = "Issues";
             IssuesPage_Label.LinkClicked += IssuesPage_Label_LinkClicked;
             // 
             // Releases_Label
@@ -488,7 +488,7 @@ namespace InventoryKamera
             Releases_Label.Size = new System.Drawing.Size(103, 19);
             Releases_Label.TabIndex = 62;
             Releases_Label.TabStop = true;
-            Releases_Label.Text = "Latest_Releases";
+            Releases_Label.Text = "Latest release";
             Releases_Label.LinkClicked += Releases_Label_LinkClicked;
             // 
             // Navigation_Image
@@ -994,7 +994,7 @@ namespace InventoryKamera
             FiltersGroupBox.Size = new System.Drawing.Size(402, 296);
             FiltersGroupBox.TabIndex = 201;
             FiltersGroupBox.TabStop = false;
-            FiltersGroupBox.Text = "Output";
+            FiltersGroupBox.Text = "Filters";
             // 
             // MainForm
             // 

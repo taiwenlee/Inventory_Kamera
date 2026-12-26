@@ -19,6 +19,11 @@ namespace InventoryKamera.ui
         {
             components = new System.ComponentModel.Container();
             CharacterNamesGroupBox = new FlatGroupBox();
+            ProfileLabel = new System.Windows.Forms.Label();
+            ProfileComboBox = new System.Windows.Forms.ComboBox();
+            NewProfileButton = new System.Windows.Forms.Button();
+            RenameProfileButton = new System.Windows.Forms.Button();
+            DeleteProfileButton = new System.Windows.Forms.Button();
             label1 = new System.Windows.Forms.Label();
             travelerNameTextBox = new System.Windows.Forms.TextBox();
             label4 = new System.Windows.Forms.Label();
@@ -58,6 +63,11 @@ namespace InventoryKamera.ui
             //
             // CharacterNamesGroupBox
             //
+            CharacterNamesGroupBox.Controls.Add(ProfileLabel);
+            CharacterNamesGroupBox.Controls.Add(ProfileComboBox);
+            CharacterNamesGroupBox.Controls.Add(NewProfileButton);
+            CharacterNamesGroupBox.Controls.Add(RenameProfileButton);
+            CharacterNamesGroupBox.Controls.Add(DeleteProfileButton);
             CharacterNamesGroupBox.Controls.Add(label1);
             CharacterNamesGroupBox.Controls.Add(travelerNameTextBox);
             CharacterNamesGroupBox.Controls.Add(label4);
@@ -68,15 +78,50 @@ namespace InventoryKamera.ui
             CharacterNamesGroupBox.Controls.Add(textBox2);
             CharacterNamesGroupBox.Location = new System.Drawing.Point(12, 12);
             CharacterNamesGroupBox.Name = "CharacterNamesGroupBox";
-            CharacterNamesGroupBox.Size = new System.Drawing.Size(268, 215);
+            CharacterNamesGroupBox.Size = new System.Drawing.Size(268, 306);
             CharacterNamesGroupBox.TabIndex = 0;
             CharacterNamesGroupBox.TabStop = false;
             CharacterNamesGroupBox.Text = "Character Names";
             //
             // label1
             //
+            ProfileLabel.AutoSize = true;
+            ProfileLabel.Location = new System.Drawing.Point(6, 20);
+            ProfileLabel.Name = "ProfileLabel";
+            ProfileLabel.Text = "Profile:";
+            ProfileComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            ProfileComboBox.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            ProfileComboBox.Location = new System.Drawing.Point(6, 38);
+            ProfileComboBox.Name = "ProfileComboBox";
+            ProfileComboBox.Size = new System.Drawing.Size(250, 23);
+            ProfileComboBox.TabIndex = 0;
+            ProfileComboBox.SelectionChangeCommitted += ProfileComboBox_SelectionChangeCommitted;
+            NewProfileButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            NewProfileButton.Location = new System.Drawing.Point(6, 68);
+            NewProfileButton.Name = "NewProfileButton";
+            NewProfileButton.Size = new System.Drawing.Size(80, 25);
+            NewProfileButton.TabIndex = 1;
+            NewProfileButton.Text = "New";
+            NewProfileButton.UseVisualStyleBackColor = true;
+            NewProfileButton.Click += NewProfileButton_Click;
+            RenameProfileButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            RenameProfileButton.Location = new System.Drawing.Point(91, 68);
+            RenameProfileButton.Name = "RenameProfileButton";
+            RenameProfileButton.Size = new System.Drawing.Size(80, 25);
+            RenameProfileButton.TabIndex = 2;
+            RenameProfileButton.Text = "Rename";
+            RenameProfileButton.UseVisualStyleBackColor = true;
+            RenameProfileButton.Click += RenameProfileButton_Click;
+            DeleteProfileButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            DeleteProfileButton.Location = new System.Drawing.Point(176, 68);
+            DeleteProfileButton.Name = "DeleteProfileButton";
+            DeleteProfileButton.Size = new System.Drawing.Size(80, 25);
+            DeleteProfileButton.TabIndex = 3;
+            DeleteProfileButton.Text = "Delete";
+            DeleteProfileButton.UseVisualStyleBackColor = true;
+            DeleteProfileButton.Click += DeleteProfileButton_Click;
             label1.AutoSize = true;
-            label1.Location = new System.Drawing.Point(6, 20);
+            label1.Location = new System.Drawing.Point(6, 106);
             label1.Name = "label1";
             label1.Size = new System.Drawing.Size(94, 15);
             label1.TabIndex = 0;
@@ -85,7 +130,7 @@ namespace InventoryKamera.ui
             // travelerNameTextBox
             //
             travelerNameTextBox.DataBindings.Add(new System.Windows.Forms.Binding("Text", global::InventoryKamera.Properties.Settings.Default, "TravelerName", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
-            travelerNameTextBox.Location = new System.Drawing.Point(6, 38);
+            travelerNameTextBox.Location = new System.Drawing.Point(6, 124);
             travelerNameTextBox.Name = "travelerNameTextBox";
             travelerNameTextBox.Size = new System.Drawing.Size(250, 23);
             travelerNameTextBox.TabIndex = 1;
@@ -95,7 +140,7 @@ namespace InventoryKamera.ui
             // label4
             //
             label4.AutoSize = true;
-            label4.Location = new System.Drawing.Point(6, 68);
+            label4.Location = new System.Drawing.Point(6, 154);
             label4.Name = "label4";
             label4.Size = new System.Drawing.Size(104, 15);
             label4.TabIndex = 2;
@@ -104,7 +149,7 @@ namespace InventoryKamera.ui
             // wandererNameTextBox
             //
             wandererNameTextBox.DataBindings.Add(new System.Windows.Forms.Binding("Text", global::InventoryKamera.Properties.Settings.Default, "WandererName", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
-            wandererNameTextBox.Location = new System.Drawing.Point(6, 86);
+            wandererNameTextBox.Location = new System.Drawing.Point(6, 172);
             wandererNameTextBox.Name = "wandererNameTextBox";
             wandererNameTextBox.Size = new System.Drawing.Size(250, 23);
             wandererNameTextBox.TabIndex = 3;
@@ -114,38 +159,40 @@ namespace InventoryKamera.ui
             // label6
             //
             label6.AutoSize = true;
-            label6.Location = new System.Drawing.Point(6, 116);
+            label6.Location = new System.Drawing.Point(6, 202);
             label6.Name = "label6";
             label6.Size = new System.Drawing.Size(122, 15);
             label6.TabIndex = 4;
-            label6.Text = "Manequin's (f) Name:";
+            label6.Text = "Female Manekin's Name:";
             //
             // textBox1
             //
             textBox1.DataBindings.Add(new System.Windows.Forms.Binding("Text", global::InventoryKamera.Properties.Settings.Default, "Manequin1Name", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
-            textBox1.Location = new System.Drawing.Point(6, 134);
+            textBox1.Location = new System.Drawing.Point(6, 220);
             textBox1.Name = "textBox1";
             textBox1.Size = new System.Drawing.Size(250, 23);
             textBox1.TabIndex = 5;
-            textBox1.TextChanged += ValidateCustomName1;
+            textBox1.TextChanged += ValidateCustomName;
+            textBox1.MouseHover += DisplayCustomNameTooltip;
             //
             // label7
             //
             label7.AutoSize = true;
-            label7.Location = new System.Drawing.Point(6, 164);
+            label7.Location = new System.Drawing.Point(6, 250);
             label7.Name = "label7";
             label7.Size = new System.Drawing.Size(129, 15);
             label7.TabIndex = 6;
-            label7.Text = "Manequin's (m) Name:";
+            label7.Text = "Male Manekin's Name:";
             //
             // textBox2
             //
             textBox2.DataBindings.Add(new System.Windows.Forms.Binding("Text", global::InventoryKamera.Properties.Settings.Default, "Manequin2Name", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
-            textBox2.Location = new System.Drawing.Point(6, 182);
+            textBox2.Location = new System.Drawing.Point(6, 268);
             textBox2.Name = "textBox2";
             textBox2.Size = new System.Drawing.Size(250, 23);
             textBox2.TabIndex = 7;
-            textBox2.TextChanged += ValidateCustomName2;
+            textBox2.TextChanged += ValidateCustomName;
+            textBox2.MouseHover += DisplayCustomNameTooltip;
             //
             // OutputGroupBox
             //
@@ -165,13 +212,13 @@ namespace InventoryKamera.ui
             OutputGroupBox.Size = new System.Drawing.Size(277, 215);
             OutputGroupBox.TabIndex = 1;
             OutputGroupBox.TabStop = false;
-            OutputGroupBox.Text = "Output";
+            OutputGroupBox.Text = "Scanning and Export";
             //
             // FastScannerDelay_Label
             //
             FastScannerDelay_Label.AutoSize = true;
-            FastScannerDelay_Label.Font = new System.Drawing.Font("Segoe UI", 6F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
-            FastScannerDelay_Label.Location = new System.Drawing.Point(6, 160);
+            FastScannerDelay_Label.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            FastScannerDelay_Label.Location = new System.Drawing.Point(8, 159);
             FastScannerDelay_Label.Name = "FastScannerDelay_Label";
             FastScannerDelay_Label.Size = new System.Drawing.Size(20, 9);
             FastScannerDelay_Label.TabIndex = 0;
@@ -190,8 +237,8 @@ namespace InventoryKamera.ui
             // SlowScannerDelay_Label
             //
             SlowScannerDelay_Label.AutoSize = true;
-            SlowScannerDelay_Label.Font = new System.Drawing.Font("Segoe UI", 6F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
-            SlowScannerDelay_Label.Location = new System.Drawing.Point(190, 160);
+            SlowScannerDelay_Label.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            SlowScannerDelay_Label.Location = new System.Drawing.Point(222, 159);
             SlowScannerDelay_Label.Name = "SlowScannerDelay_Label";
             SlowScannerDelay_Label.Size = new System.Drawing.Size(22, 9);
             SlowScannerDelay_Label.TabIndex = 2;
@@ -205,7 +252,7 @@ namespace InventoryKamera.ui
             FileLocation_Label.Name = "FileLocation_Label";
             FileLocation_Label.Size = new System.Drawing.Size(69, 13);
             FileLocation_Label.TabIndex = 3;
-            FileLocation_Label.Text = "File Location:";
+            FileLocation_Label.Text = "Export Folder:";
             //
             // FileSelectButton
             //
@@ -300,9 +347,9 @@ namespace InventoryKamera.ui
             KeyBindingsGroupBox.Controls.Add(characterKeyTextBox);
             KeyBindingsGroupBox.Controls.Add(slot1KeyLabel);
             KeyBindingsGroupBox.Controls.Add(slot1KeyTextBox);
-            KeyBindingsGroupBox.Location = new System.Drawing.Point(12, 233);
+            KeyBindingsGroupBox.Location = new System.Drawing.Point(292, 233);
             KeyBindingsGroupBox.Name = "KeyBindingsGroupBox";
-            KeyBindingsGroupBox.Size = new System.Drawing.Size(268, 125);
+            KeyBindingsGroupBox.Size = new System.Drawing.Size(277, 125);
             KeyBindingsGroupBox.TabIndex = 3;
             KeyBindingsGroupBox.TabStop = false;
             KeyBindingsGroupBox.Text = "Key Bindings";
@@ -370,7 +417,7 @@ namespace InventoryKamera.ui
             // DarkModeCheckBox
             //
             DarkModeCheckBox.AutoSize = true;
-            DarkModeCheckBox.Location = new System.Drawing.Point(292, 242);
+            DarkModeCheckBox.Location = new System.Drawing.Point(18, 334);
             DarkModeCheckBox.Name = "DarkModeCheckBox";
             DarkModeCheckBox.Size = new System.Drawing.Size(87, 19);
             DarkModeCheckBox.TabIndex = 4;
@@ -418,6 +465,11 @@ namespace InventoryKamera.ui
         private System.Windows.Forms.TextBox slot1KeyTextBox;
         private System.Windows.Forms.CheckBox DarkModeCheckBox;
         private FlatGroupBox CharacterNamesGroupBox;
+        private System.Windows.Forms.Label ProfileLabel;
+        private System.Windows.Forms.ComboBox ProfileComboBox;
+        private System.Windows.Forms.Button NewProfileButton;
+        private System.Windows.Forms.Button RenameProfileButton;
+        private System.Windows.Forms.Button DeleteProfileButton;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.TextBox travelerNameTextBox;
         private System.Windows.Forms.Label label4;

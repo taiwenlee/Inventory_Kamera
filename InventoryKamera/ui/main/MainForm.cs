@@ -89,7 +89,9 @@ namespace InventoryKamera
             UiTheme.RoundCorners(button1, 6);
             UiTheme.ApplyTheme(this);
 
-            menuStrip1.Items.Add("Speed test", null, SpeedTestMenuItem_Click);
+            menuStrip1.Items.Add(profileMenuItem);
+            profileMenuItem.DropDownItems.Add("");
+            profileMenuItem.DropDownOpening += (_, _) => ShowProfileMenu();
 
             // DebugMenuItem is defined in the designer but left out of the always-on menu bar; only
             // Debug builds insert it (after the Options menu).
@@ -372,6 +374,7 @@ namespace InventoryKamera
             }
 
             SyncNavigationKeysFromSettings();
+            ShowProfileMenu();
 
             ProgramStatus_Label.Text = "";
             if (string.IsNullOrWhiteSpace(Properties.Settings.Default.OutputPath))
@@ -510,20 +513,40 @@ namespace InventoryKamera
             return true;
         }
 
-        private bool speedTestRequested;
+        private readonly ToolStripMenuItem profileMenuItem = new ToolStripMenuItem();
 
-        private void SpeedTestMenuItem_Click(object sender, EventArgs e)
+        private void ShowProfileMenu()
         {
-            if (running || MessageBox.Show(this, game.SpeedTest.Introduction, "Speed Test", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
-            speedTestRequested = true;
-            StartButton_Clicked(sender, e);
+            NameProfiles profiles = NameProfiles.Load();
+            profileMenuItem.Text = "Profile: " + profiles.CurrentName.Replace("&", "&&");
+            profileMenuItem.DropDownItems.Clear();
+            foreach (string name in profiles.Names)
+            {
+                var item = new ToolStripMenuItem(name.Replace("&", "&&"))
+                {
+                    Checked = name == profiles.CurrentName, Enabled = !running, ForeColor = ui.UiTheme.CurrentTextColor,
+                };
+                item.Click += (_, _) => SwitchProfile(name);
+                profileMenuItem.DropDownItems.Add(item);
+            }
+            profileMenuItem.DropDownItems.Add(new ToolStripSeparator());
+            profileMenuItem.DropDownItems.Add(new ToolStripMenuItem("Edit profiles...", null, AdvancedSettingsMenuItem_Click)
+            {
+                ForeColor = ui.UiTheme.CurrentTextColor,
+            });
+        }
+
+        private void SwitchProfile(string name)
+        {
+            if (running) return;
+            NameProfiles profiles = NameProfiles.Load();
+            profiles.Select(name);
+            profiles.Save();
+            ShowProfileMenu();
         }
 
         private void StartButton_Clicked(object sender, EventArgs e)
         {
-            bool isSpeedTest = speedTestRequested;
-            speedTestRequested = false;
-
             if (!PreflightChecksPass()) return;
 
             GC.Collect();
@@ -597,19 +620,6 @@ namespace InventoryKamera
                         (ScanTiming.Current, double delay) = ScanTiming.ForSpeed(Properties.Settings.Default.ScanSpeed);
                         Navigation.SetDelay(delay);
 
-
-                        if (isSpeedTest)
-                        {
-                            string summary = game.SpeedTest.Run(scanViewModel);
-                            ResetUI();
-                            scanViewModel.SetProgramStatus("Speed test finished");
-                            Invoke((System.Windows.Forms.MethodInvoker)delegate
-                            {
-                                Activate();
-                                MessageBox.Show(this, summary, "Speed Test", MessageBoxButtons.OK);
-                            });
-                            return;
-                        }
 
                         // The Data object of json object
                         data.GatherData();
@@ -809,6 +819,7 @@ namespace InventoryKamera
             // re-theme MainForm now that it's closed. ProgramStatus_Label's color is semantic
             // (green/red), not part of the base palette, so re-render it against the new background.
             SyncNavigationKeysFromSettings();
+            ShowProfileMenu();
             UiTheme.ApplyTheme(this);
             OnProgramStatusChanged();
         }

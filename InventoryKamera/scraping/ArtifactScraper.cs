@@ -363,7 +363,6 @@ namespace InventoryKamera
             }
 
             ScanTiming timing = ScanTiming.Current;
-            if (timing.ArtifactLimit > 0) artifactCount = Math.Min(artifactCount, timing.ArtifactLimit);
 
             progressReporter.SetArtifact_Max(artifactCount);
 
@@ -403,9 +402,8 @@ namespace InventoryKamera
             if (stuckReads >= tooManyStuckReads)
                 progressReporter.AddError($"The artifact scan stopped moving for {stuckReads} items, so some artifacts are probably missing.");
 
-            ScanTiming.LastSeconds = stopwatch.Elapsed.TotalSeconds;
             Logger.Info("Artifact scan time: {0:0.0} s, {1:0.0} s of it capturing cards and {2:0.0} s waiting for moves.",
-                ScanTiming.LastSeconds, cardSeconds, moveSeconds);
+                stopwatch.Elapsed.TotalSeconds, cardSeconds, moveSeconds);
 
             Logger.Info("Controller artifact scan finished: {0} of {1} scanned (cancelled={2}, stopped={3})",
                 scanned, artifactCount, GameScanner.CancelRequested, StopScanning);

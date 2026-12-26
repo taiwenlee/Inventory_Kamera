@@ -118,7 +118,6 @@ namespace InventoryKamera.ui
             "WeaponArtifactOutput_TextBox_Label",
             "CharacterOutput_TextBox_Label",
             "Character_Label",
-            "ErrorLog_TextBox",
             "ErrorLog_Label",
             "ErrorReport_Label",
             "ProgramStatus_Label",
@@ -141,6 +140,19 @@ namespace InventoryKamera.ui
                         case GroupBox groupBox:
                             groupBox.BackColor = CurrentBackground;
                             groupBox.ForeColor = CurrentTitleTextColor;
+                            break;
+
+                        case TextBox textBox when textBox.Name == "ErrorLog_TextBox":
+                            textBox.BackColor = CurrentSurfaceColor;
+                            textBox.ForeColor = IsDarkMode ? Color.FromArgb(255, 128, 118) : Color.Red;
+                            break;
+
+                        case LinkLabel link when link.Name != "IssuesPage_Label":
+                            link.LinkColor = IsDarkMode ? Color.FromArgb(126, 176, 255) : Color.FromArgb(0, 0, 238);
+                            break;
+
+                        case PictureBox pictureBox when pictureBox.Name != "Navigation_Image":
+                            pictureBox.BackColor = CurrentSurfaceColor;
                             break;
 
                         case TextBox textBox:

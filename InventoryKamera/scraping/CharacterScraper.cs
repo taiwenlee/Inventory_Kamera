@@ -139,7 +139,6 @@ namespace InventoryKamera
 				EnterCharacterMenu(controller);
 			}
 
-			var stopwatch = Stopwatch.StartNew();
 			string firstName = null;
 			var scanned = new HashSet<string>();
 
@@ -357,7 +356,6 @@ namespace InventoryKamera
 			skipped = ScanRosterForward(controller, characterList, gapsBeforeEach, null, ScanTalent);
 			foreach (int i in RetrySkipped(controller, characterList, positions, lap, startIndex: count - 1, returnToFirst: false, skipped, ScanTalent))
 				progressReporter.AddError($"Could not read {characterList[i].NameGOOD}'s talents. They were recorded as 0.");
-			ScanTiming.LastSeconds = stopwatch.Elapsed.TotalSeconds;
 
 			ApplyTartagliaFix(Characters);
 			ApplySkirkFix(Characters);
@@ -998,7 +996,7 @@ namespace InventoryKamera
 		{
 			const int maxReads = 40;
 			const int maxUnclearPages = 3;
-			if (!ScanTiming.Current.OnePictureConstellations || unclearConstellationPages >= maxUnclearPages) return null;
+			if (unclearConstellationPages >= maxUnclearPages) return null;
 
 			constellationPage ??= new ConstellationPage(Navigation.GetHeight() / (double)Navigation.GetWidth());
 

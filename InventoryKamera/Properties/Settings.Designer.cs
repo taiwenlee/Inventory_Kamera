@@ -384,5 +384,29 @@ namespace InventoryKamera.Properties {
                 this["Manequin2Name"] = value;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string NameProfiles {
+            get {
+                return ((string)(this["NameProfiles"]));
+            }
+            set {
+                this["NameProfiles"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string CurrentNameProfile {
+            get {
+                return ((string)(this["CurrentNameProfile"]));
+            }
+            set {
+                this["CurrentNameProfile"] = value;
+            }
+        }
     }
 }

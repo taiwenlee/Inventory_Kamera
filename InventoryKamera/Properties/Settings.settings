@@ -96,5 +96,11 @@
     <Setting Name="Manequin2Name" Type="System.String" Scope="User">
       <Value Profile="(Default)">Manequin2</Value>
     </Setting>
+    <Setting Name="NameProfiles" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="CurrentNameProfile" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
   </Settings>
 </SettingsFile>

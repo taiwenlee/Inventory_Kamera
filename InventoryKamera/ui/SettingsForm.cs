@@ -25,7 +25,12 @@ namespace InventoryKamera.ui
             LoadKeyBindingDisplays();
             DarkModeCheckBox.Checked = Properties.Settings.Default.DarkMode;
 
+            foreach (var button in new[] { NewProfileButton, RenameProfileButton, DeleteProfileButton })
+                UiTheme.RoundCorners(button, 4);
+            ShowProfiles();
+
             UiTheme.ApplyTheme(this);
+            FormClosed += (_, _) => NameProfiles.Load().Save();
         }
 
         private void ShowScanSpeed() => ScannerDelay_Label.Text = $"Scanner Delay: {ScanTiming.SpeedNames[ScannerDelay_TrackBar.Value]}";
@@ -111,6 +116,7 @@ namespace InventoryKamera.ui
             Properties.Settings.Default.Save();
             // Live preview on this dialog; MainForm re-themes itself when the dialog closes.
             UiTheme.ApplyTheme(this);
+            ValidateCustomNames();
         }
 
         #region Unicode Helper Functions
@@ -152,41 +158,64 @@ namespace InventoryKamera.ui
 
         private void ValidateCustomName(object sender, EventArgs e)
         {
-            var textbox = sender as TextBox;
-            var name = textbox.Text;
-
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                textbox.BackColor = GenshinProcesor.Characters.ContainsKey(name.ConvertToGood().ToLower())
-                    ? Color.Yellow
-                    : Color.White;
-            }
+            var textbox = (TextBox)sender;
+            string name = (textbox.Text ?? "").ConvertToGood().ToLower();
+            bool taken = name != "" && name != OwnCharacterKey(textbox)
+                && GenshinProcesor.Characters?.ContainsKey(name) == true;
+            textbox.BackColor = taken ? Color.Yellow : UiTheme.CurrentSurfaceColor;
+            textbox.ForeColor = taken ? Color.Black : UiTheme.CurrentTextColor;
         }
 
-        private void ValidateCustomName1(object sender, EventArgs e)
+        private string OwnCharacterKey(TextBox textbox)
         {
-            var textbox = sender as TextBox;
-            var name = textbox.Text;
-
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                textbox.BackColor = GenshinProcesor.Characters.ContainsKey(name.ConvertToGood().ToLower())
-                    ? Color.Yellow
-                    : Color.White;
-            }
+            if (textbox == travelerNameTextBox) return "traveler";
+            if (textbox == wandererNameTextBox) return "wanderer";
+            return textbox == textBox1 ? "manequin1" : "manequin2";
         }
 
-        private void ValidateCustomName2(object sender, EventArgs e)
+        private void ValidateCustomNames()
         {
-            var textbox = sender as TextBox;
-            var name = textbox.Text;
+            foreach (var textbox in new[] { travelerNameTextBox, wandererNameTextBox, textBox1, textBox2 })
+                ValidateCustomName(textbox, EventArgs.Empty);
+        }
 
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                textbox.BackColor = GenshinProcesor.Characters.ContainsKey(name.ConvertToGood().ToLower())
-                    ? Color.Yellow
-                    : Color.White;
-            }
+        private void ShowProfiles()
+        {
+            NameProfiles profiles = NameProfiles.Load();
+            ProfileComboBox.Items.Clear();
+            foreach (string name in profiles.Names) ProfileComboBox.Items.Add(name);
+            ProfileComboBox.SelectedItem = profiles.CurrentName;
+            DeleteProfileButton.Enabled = profiles.Names.Count > 1;
+        }
+
+        private void ChangeProfiles(Action<NameProfiles> change)
+        {
+            NameProfiles profiles = NameProfiles.Load();
+            change(profiles);
+            profiles.Save();
+            ShowProfiles();
+        }
+
+        private void ProfileComboBox_SelectionChangeCommitted(object sender, EventArgs e) =>
+            ChangeProfiles(profiles => profiles.Select((string)ProfileComboBox.SelectedItem));
+
+        private void NewProfileButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new ProfileNameForm("New Profile", "", name => NameProfiles.Load().FindNameProblem(name, renaming: false)))
+                if (form.ShowDialog(this) == DialogResult.OK) ChangeProfiles(profiles => profiles.Add(form.ProfileName));
+        }
+
+        private void RenameProfileButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new ProfileNameForm("Rename Profile", NameProfiles.Load().CurrentName, name => NameProfiles.Load().FindNameProblem(name, renaming: true)))
+                if (form.ShowDialog(this) == DialogResult.OK) ChangeProfiles(profiles => profiles.RenameCurrent(form.ProfileName));
+        }
+
+        private void DeleteProfileButton_Click(object sender, EventArgs e)
+        {
+            string question = $"Delete the profile \"{NameProfiles.Load().CurrentName}\" and its character names?";
+            if (MessageBox.Show(this, question, "Delete Profile", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                ChangeProfiles(profiles => profiles.DeleteCurrent());
         }
 
         private void DisplayCustomNameTooltip(object sender, EventArgs e)

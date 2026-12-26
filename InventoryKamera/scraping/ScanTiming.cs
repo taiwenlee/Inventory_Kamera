@@ -23,7 +23,7 @@ namespace InventoryKamera
             ConstellationReads = 2,
         };
 
-        public static ScanTiming Fastest { get; set; } = Fast with
+        public static readonly ScanTiming Fastest = Fast with
         {
             Name = "fastest",
             PreciseWaits = true,
@@ -41,14 +41,11 @@ namespace InventoryKamera
         };
 
         public static ScanTiming Current { get; set; } = Normal;
-        public static double LastSeconds { get; set; }
 
         public string Name { get; init; } = "normal";
         public bool PreciseWaits { get; init; }
         public int MinimumWaitMs { get; init; } = 20;
         public int MenuWaitMs { get; init; } = 3000;
-        public int ArtifactLimit { get; init; }
-        public bool OnePictureConstellations { get; init; } = true;
         public bool MoveWhileReading { get; init; }
         public int CardPollMs { get; init; } = 50;
         public int WeaponHold { get; init; } = 80;

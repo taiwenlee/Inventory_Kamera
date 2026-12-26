@@ -427,7 +427,6 @@ namespace InventoryKamera
 				holdMs: ScaledControllerDelay(timing.MaterialHold), settleMs: ScaledControllerDelay(timing.MaterialSettle));
 
 			System.Threading.Tasks.Task move = null;
-			var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
 			while (!GameScanner.CancelRequested && !StopScanning)
 			{
@@ -527,7 +526,6 @@ namespace InventoryKamera
 			}
 
 			move?.GetAwaiter().GetResult();
-			ScanTiming.LastSeconds = stopwatch.Elapsed.TotalSeconds;
 
 			Logger.Info("Controller {0} scan finished: {1} scanned (cancelled={2}, stopped={3})",
 				inventoryPage, scanned, GameScanner.CancelRequested, StopScanning);
