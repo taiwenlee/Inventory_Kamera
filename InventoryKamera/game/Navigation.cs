@@ -78,6 +78,7 @@ namespace InventoryKamera
 
 					try
 					{
+						AspectRatio = new Size();
 						AspectRatio = GetAspectRatio();
 					}
 					catch (DivideByZeroException)

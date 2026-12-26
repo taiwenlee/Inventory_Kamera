@@ -128,8 +128,10 @@ namespace InventoryKamera
                 x: (int)(card.Width * 0.0528),
                 y: (int)(card.Height * (Navigation.IsNormal ? 0.1500 : 0.1319)),
                 width: (int)(card.Width * 0.4663),
-                height: (int)(card.Height * 0.0306)));
+                height: MainStatHeight(card.Height, Navigation.IsNormal)));
         }
+
+        internal static int MainStatHeight(int cardHeight, bool isNormal) => (int)(cardHeight * (isNormal ? 0.0306 : 0.0267));
 
         private double SanctifyShift = Navigation.IsNormal ? 0.0426 : 0.0349;
 
