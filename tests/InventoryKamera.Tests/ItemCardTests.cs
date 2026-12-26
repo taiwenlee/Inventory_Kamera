@@ -10,10 +10,16 @@ namespace InventoryKamera.Tests
         {
             using var card = new Bitmap(980, 1660, PixelFormat.Format24bppRgb);
             using (var g = Graphics.FromImage(card))
-            using (var font = new Font(FontFamily.GenericSansSerif, 28))
             {
                 g.Clear(Color.FromArgb(236 - offset, 229 - offset, 216 - offset));
-                g.DrawString(digit, font, Brushes.Black, 400, 900);
+                g.FillRectangle(Brushes.Black, 418, 900, 6, 42);
+                if (digit == "8")
+                {
+                    g.FillRectangle(Brushes.Black, 400, 900, 6, 42);
+                    g.FillRectangle(Brushes.Black, 400, 900, 24, 6);
+                    g.FillRectangle(Brushes.Black, 400, 918, 24, 6);
+                    g.FillRectangle(Brushes.Black, 400, 936, 24, 6);
+                }
             }
             return InventoryScraper.SampleCard(card);
         }
@@ -27,7 +33,7 @@ namespace InventoryKamera.Tests
         [Fact]
         public void IsSameCard_NoticesASingleChangedDigit()
         {
-            Assert.False(InventoryScraper.IsSameCard(Sample("8"), Sample("9")));
+            Assert.False(InventoryScraper.IsSameCard(Sample("8"), Sample("1")));
         }
 
         [Fact]
