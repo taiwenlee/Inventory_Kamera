@@ -20,6 +20,20 @@ namespace InventoryKamera.Tests
         }
 
         [Fact]
+        public void FindQuantityBand_FindsABandThatRunsIntoABrightGap()
+        {
+            Assert.Equal(128, MaterialScraper.FindQuantityBand(Rows(303, (128, 82)), expectedTop: 129, bandHeight: 44));
+        }
+
+        [Theory]
+        [InlineData(122, 122)]
+        [InlineData(109, -1)]
+        public void FindQuantityBand_AcceptsABrightLastRowOnlyWhereExpected(int start, int expected)
+        {
+            Assert.Equal(expected, MaterialScraper.FindQuantityBand(Rows(303, (start, 303 - start)), expectedTop: 129, bandHeight: 44));
+        }
+
+        [Fact]
         public void FindQuantityBand_IgnoresACutOffBand()
         {
             Assert.Equal(200, MaterialScraper.FindQuantityBand(Rows(300, (0, 22), (110, 8), (200, 45)), expectedTop: 100, bandHeight: 44));

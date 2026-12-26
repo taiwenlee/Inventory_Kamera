@@ -173,8 +173,6 @@ namespace InventoryKamera
 		private (double topFrac, bool found) DetectRowQuantityBand(int globalRow)
 		{
 			const double searchMargin = 0.06;
-			const int whiteThreshold = 200;
-			const int xStep = 4;
 
 			double expectedTop = ExpectedRowQuantityTop(globalRow);
 			int winW = Navigation.GetWidth(), winH = Navigation.GetHeight();
@@ -189,23 +187,11 @@ namespace InventoryKamera
 				if (scanSettings.LogScreenshots)
 					SaveInventoryBitmap(strip, $"quantityband/{inventoryPage}_row{globalRow}_strip.png");
 
-				double[] WhiteShare(int width)
-				{
-					var share = new double[gray.Height];
-					for (int y = 0; y < gray.Height; y++)
-					{
-						int white = 0, total = 0;
-						for (int x = 0; x < width; x += xStep, total++)
-							if (gray.GetPixel(x, y).R >= whiteThreshold) white++;
-						share[y] = (double)white / total;
-					}
-					return share;
-				}
-
-				int expectedY = (int)(expectedTop * winH) - stripY;
 				int bandHeight = (int)(QuantityHeight * winH);
-				int top = FindQuantityBand(WhiteShare(gray.Width), expectedY, bandHeight);
-				if (top < 0) top = FindQuantityBand(WhiteShare(Math.Min(gray.Width, (int)(QuantityWidth * winW))), expectedY, bandHeight);
+				int expectedY = (int)(expectedTop * winH) - stripY;
+				double step = quantityColStep * winW, cardWidth = QuantityWidth * winW;
+				int top = FindQuantityBand(WhiteShare(gray, step, cardWidth, itemsPerRow), expectedY, bandHeight);
+				if (top < 0) top = FindQuantityBand(WhiteShare(gray, step, cardWidth, 1), expectedY, bandHeight);
 
 				if (top < 0)
 				{
@@ -219,6 +205,26 @@ namespace InventoryKamera
 			}
 		}
 
+		internal static double[] WhiteShare(Bitmap gray, double columnStep, double cardWidth, int columns)
+		{
+			const int whiteThreshold = 200;
+			const int xStep = 4;
+
+			var share = new double[gray.Height];
+			for (int y = 0; y < gray.Height; y++)
+			{
+				int white = 0, total = 0;
+				for (int column = 0; column < columns; column++)
+				{
+					int right = Math.Min(gray.Width, (int)(column * columnStep + cardWidth * 0.95));
+					for (int x = (int)(column * columnStep + cardWidth * 0.05); x < right; x += xStep, total++)
+						if (gray.GetPixel(x, y).R >= whiteThreshold) white++;
+				}
+				share[y] = (double)white / total;
+			}
+			return share;
+		}
+
 		internal static int FindQuantityBand(double[] whiteShare, int expectedTop, int bandHeight)
 		{
 			int best = -1;
@@ -226,14 +232,16 @@ namespace InventoryKamera
 
 			for (int y = 0; y <= whiteShare.Length; y++)
 			{
-				if (y < whiteShare.Length && whiteShare[y] >= 0.5)
+				if (y < whiteShare.Length && whiteShare[y] >= 0.7)
 				{
 					if (runStart < 0) runStart = y;
 					continue;
 				}
 
-				bool fullHeight = runStart >= 0 && y - runStart >= bandHeight * 0.85 && y - runStart <= bandHeight * 1.5;
-				if (fullHeight && (best < 0 || Math.Abs(runStart - expectedTop) < Math.Abs(best - expectedTop)))
+				bool fullHeight = runStart >= 0 && y - runStart >= bandHeight * 0.85 && y - runStart <= bandHeight * 2.3;
+				bool openEnded = runStart > 0 && y == whiteShare.Length && y - runStart >= bandHeight
+					&& Math.Abs(runStart - expectedTop) <= bandHeight / 4;
+				if ((fullHeight || openEnded) && (best < 0 || Math.Abs(runStart - expectedTop) < Math.Abs(best - expectedTop)))
 					best = runStart;
 				runStart = -1;
 			}
