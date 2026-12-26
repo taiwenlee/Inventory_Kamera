@@ -538,6 +538,13 @@ namespace InventoryKamera
 			return int.TryParse(text, out int level) ? level : -1;
 		}
 
+		internal static (string stat, string value) SplitSubstat(string line)
+		{
+			Match result = Regex.Match(line, @"^(.*?)\d*\+\D{0,2}(\d.*)");
+			if (!result.Success) result = Regex.Match(line, @"^(.*?)(\d+.*)");
+			return (Regex.Replace(result.Groups[1].Value, @"[^\w]", string.Empty), result.Groups[2].Value);
+		}
+
 		private (List<SubStat> active, List<SubStat> unactivated) ScanArtifactSubStats(Bitmap artifactImage)
         {
             Bitmap bm = (Bitmap)artifactImage.Clone();
@@ -580,10 +587,7 @@ namespace InventoryKamera
 					Logger.Debug("Parsing artifact substat: {0}", line);
 
 					SubStat substat = new SubStat();
-					Regex re = new Regex(@"^(.*?)(\d+.*)");
-					var result = re.Match(line);
-					var stat = Regex.Replace(result.Groups[1].Value, @"[^\w]", string.Empty);
-					var value = result.Groups[2].Value;
+					var (stat, value) = SplitSubstat(line);
 
 					string name = line.Contains("%") ? stat + "%" : stat;
 
