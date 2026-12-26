@@ -390,6 +390,7 @@ namespace InventoryKamera
                 bool isLast = scanned + 1 >= artifactCount;
                 QueueScan(card, scanned, timing.MoveWhileReading && !isLast ? () => move = Task.Run(MoveToNext) : null);
                 scanned++;
+                progressReporter.ItemScanned();
 
                 if (isLast) break;
 

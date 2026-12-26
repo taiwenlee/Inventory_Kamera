@@ -509,6 +509,7 @@ namespace InventoryKamera
 							progressReporter.ResetCharacterDisplay();
 							progressReporter.SetMaterial(nameBitmap, quantity, name, count);
 							scanned++;
+							progressReporter.ItemScanned();
 						}
 					}
 				}

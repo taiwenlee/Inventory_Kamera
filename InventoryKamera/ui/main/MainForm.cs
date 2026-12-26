@@ -39,6 +39,7 @@ namespace InventoryKamera
         private static DatabaseManager databaseManager;
 
         private bool running = false;
+        private readonly System.Windows.Forms.Timer etaTimer = new System.Windows.Forms.Timer { Interval = 1000 };
 
         public MainForm()
         {
@@ -83,6 +84,9 @@ namespace InventoryKamera
             scanViewModel.MoraChanged += OnMoraChanged;
             scanViewModel.NavigationImageChanged += OnNavigationImageChanged;
             scanViewModel.CorrectionRequested += OnCorrectionRequested;
+
+            etaTimer.Tick += (_, _) => EstimatedTimeRemaining_Label.Text = "ETA: " + FormatEta(scanViewModel.EstimatedTimeRemaining);
+            etaTimer.Start();
 
             UiTheme.RoundCorners(StartScan_Button, 8);
             UiTheme.RoundCorners(ManualExportButton, 6);
@@ -144,7 +148,6 @@ namespace InventoryKamera
                 ArtifactsMax_Label.Text = scanViewModel.ArtifactMax?.ToString() ?? "?";
                 CharactersScanned_Label.Text = scanViewModel.CharacterCount.ToString();
                 MaterialsScanned_Label.Text = scanViewModel.MaterialCount.ToString();
-                EstimatedTimeRemaining_Label.Text = "ETA: " + FormatEta(scanViewModel.EstimatedTimeRemaining);
             };
             WeaponsScannedCount_Label.Invoke(render);
         }
@@ -683,6 +686,7 @@ namespace InventoryKamera
                     }
                     finally
                     {
+                        scanViewModel.EndScan(completed: false);
                         ResetUI();
                         running = false;
                         ManualExportButton.Invoke((System.Windows.Forms.MethodInvoker)delegate

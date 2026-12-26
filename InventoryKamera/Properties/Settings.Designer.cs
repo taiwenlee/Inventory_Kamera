@@ -408,5 +408,17 @@ namespace InventoryKamera.Properties {
                 this["CurrentNameProfile"] = value;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string ScanTimes {
+            get {
+                return ((string)(this["ScanTimes"]));
+            }
+            set {
+                this["ScanTimes"] = value;
+            }
+        }
     }
 }

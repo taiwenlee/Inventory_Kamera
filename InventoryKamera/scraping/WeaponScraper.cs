@@ -243,6 +243,7 @@ namespace InventoryKamera
                 bool isLast = scanned + 1 >= weaponCount;
                 QueueScan(card, scanned, timing.MoveWhileReading && !isLast ? () => move = System.Threading.Tasks.Task.Run(MoveToNext) : null);
                 scanned++;
+                progressReporter.ItemScanned();
 
                 if (isLast) break;
 

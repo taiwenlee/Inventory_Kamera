@@ -133,6 +133,7 @@ namespace InventoryKamera
 			ResetLogging();
 			Logger.Info("Scan timing: {0}", ScanTiming.Current);
 
+			progressReporter.BeginScan(scanSettings);
 			GenshinProcesor.ReloadData();
 
 			// Initialize Image Processors
@@ -205,6 +206,7 @@ namespace InventoryKamera
 							if (scanSettings.ScanWeapons && !CancelRequested)
 							{
 								Logger.Info("Scanning weapons...");
+								progressReporter.BeginStage(ScanStage.Weapons);
 								try
 								{
 									currentTab = weaponScraper.ScanWeapons(controller, knownCurrentTab: currentTab);
@@ -220,6 +222,7 @@ namespace InventoryKamera
 							if (scanSettings.ScanArtifacts && !CancelRequested)
 							{
 								Logger.Info("Scanning artifacts...");
+								progressReporter.BeginStage(ScanStage.Artifacts);
 								try
 								{
 									currentTab = artifactScraper.ScanArtifacts(controller, knownCurrentTab: currentTab);
@@ -235,6 +238,7 @@ namespace InventoryKamera
 							if (scanSettings.ScanCharDevItems && !CancelRequested)
 							{
 								Logger.Info("Scanning character development materials...");
+								progressReporter.BeginStage(ScanStage.DevItems);
 								try
 								{
 									materialScraper.SetInventoryPage(InventoryPage.CharacterDevelopmentItems);
@@ -251,6 +255,7 @@ namespace InventoryKamera
 							if (scanSettings.ScanMaterials && !CancelRequested)
 							{
 								Logger.Info("Scanning materials...");
+								progressReporter.BeginStage(ScanStage.Materials);
 								try
 								{
 									materialScraper.SetInventoryPage(InventoryPage.Materials);
@@ -274,6 +279,7 @@ namespace InventoryKamera
 						if (scanSettings.ScanCharacters && !CancelRequested)
 						{
 							Logger.Info("Scanning characters...");
+							progressReporter.BeginStage(ScanStage.Characters);
 							try
 							{
 								characterScraper.ScanCharacters(controller, ref Characters, fromInventory: scanInventory);
@@ -295,6 +301,7 @@ namespace InventoryKamera
 			// a completion signal that otherwise wouldn't come.
 			if (!workerChannelCompleted) workerChannel.Writer.Complete();
 
+			progressReporter.BeginStage(ScanStage.Finishing);
 			if (scanSettings.ScanWeapons || scanSettings.ScanArtifacts || scanSettings.ScanCharDevItems ||
 				scanSettings.ScanMaterials || scanSettings.ScanCharacters)
 			{
@@ -306,6 +313,7 @@ namespace InventoryKamera
 
 			// Wait for Image Processors to finish
 			AwaitProcessors();
+			progressReporter.EndScan(completed: !CancelRequested);
 
 			// Every weapon/artifact is now catalogued (from raw best-guess names). Show the batched
 			// low-confidence name corrections the scan deferred, and let each patch its record --

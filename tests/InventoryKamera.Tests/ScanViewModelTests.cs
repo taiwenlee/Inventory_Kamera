@@ -125,25 +125,16 @@ namespace InventoryKamera.Tests
         }
 
         [Fact]
-        public void EstimatedTimeRemaining_IsNullWithNoKnownMax()
+        public void EstimatedTimeRemaining_IsOnlyShownDuringAScan()
         {
             var viewModel = new ScanViewModel();
-
-            viewModel.IncrementWeaponCount();
-
-            // No SetWeapon_Max call -- no known total to extrapolate a rate against.
             Assert.Null(viewModel.EstimatedTimeRemaining);
-        }
 
-        [Fact]
-        public void EstimatedTimeRemaining_IsZeroOnceDoneReachesTotal()
-        {
-            var viewModel = new ScanViewModel();
-            viewModel.SetWeapon_Max(1);
+            viewModel.BeginScan(new ScanEstimateTests.Settings());
+            Assert.True(viewModel.EstimatedTimeRemaining > TimeSpan.FromMinutes(1));
 
-            viewModel.IncrementWeaponCount();
-
-            Assert.Equal(TimeSpan.Zero, viewModel.EstimatedTimeRemaining);
+            viewModel.EndScan(completed: false);
+            Assert.Null(viewModel.EstimatedTimeRemaining);
         }
 
         [Fact]

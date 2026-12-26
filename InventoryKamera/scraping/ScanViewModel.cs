@@ -25,6 +25,7 @@ namespace InventoryKamera
         private int? characterMax;
         private int materialCount;
         private readonly Stopwatch scanStopwatch = new Stopwatch();
+        private ScanEstimate estimate;
 
         private string programStatus = "";
         private bool programStatusOk = true;
@@ -71,32 +72,27 @@ namespace InventoryKamera
         /// </summary>
         public int MaterialCount => materialCount;
 
-        /// <summary>
-        /// Rough estimate of remaining scan time, based on progress so far across whichever
-        /// categories have a known max (weapons/artifacts always; characters only when the user set a
-        /// specific count instead of "All"). Null until at least one item with a known max has been
-        /// scanned, so there's a rate to extrapolate from.
-        /// </summary>
-        public TimeSpan? EstimatedTimeRemaining
+        public TimeSpan? EstimatedTimeRemaining => estimate?.Remaining;
+
+        public void BeginScan(IScanSettings settings)
         {
-            get
-            {
-                int done = 0, total = 0;
-                if (weaponMax.HasValue) { done += weaponCount; total += weaponMax.Value; }
-                if (artifactMax.HasValue) { done += artifactCount; total += artifactMax.Value; }
-                if (characterMax.HasValue) { done += characterCount; total += characterMax.Value; }
+            scanStopwatch.Restart();
+            estimate = new ScanEstimate(settings, Properties.Settings.Default.ScanTimes, () => scanStopwatch.Elapsed.TotalSeconds);
+            estimate.Begin(ScanStage.Opening);
+        }
 
-                if (total <= 0 || done <= 0) return null;
-                if (done >= total) return TimeSpan.Zero;
+        public void BeginStage(ScanStage stage) => estimate?.Begin(stage);
 
-                double elapsedSeconds = scanStopwatch.Elapsed.TotalSeconds;
-                if (elapsedSeconds <= 0) return null;
+        public void ItemScanned() => estimate?.ItemScanned();
 
-                double itemsPerSecond = done / elapsedSeconds;
-                if (itemsPerSecond <= 0) return null;
-
-                return TimeSpan.FromSeconds((total - done) / itemsPerSecond);
-            }
+        public void EndScan(bool completed)
+        {
+            ScanEstimate ended = Interlocked.Exchange(ref estimate, null);
+            if (ended == null || !completed) return;
+            ended.End();
+            Properties.Settings.Default.ScanTimes = ended.History;
+            Properties.Settings.Default.Save();
+            Logger.Info("Scan took {0:0} s.", scanStopwatch.Elapsed.TotalSeconds);
         }
 
         /// <summary>Raised after <see cref="SetProgramStatus"/> runs.</summary>
@@ -202,12 +198,14 @@ namespace InventoryKamera
         public void SetWeapon_Max(int value)
         {
             weaponMax = value;
+            estimate?.SetTotal(value);
             CountersChanged?.Invoke();
         }
 
         public void SetArtifact_Max(int value)
         {
             artifactMax = value;
+            estimate?.SetTotal(value);
             CountersChanged?.Invoke();
         }
 
@@ -244,7 +242,6 @@ namespace InventoryKamera
             Volatile.Write(ref characterCount, 0);
             characterMax = null;
             Volatile.Write(ref materialCount, 0);
-            scanStopwatch.Restart();
             CountersChanged?.Invoke();
         }
 
@@ -419,7 +416,11 @@ namespace InventoryKamera
             // instead of raising an event nobody will ever resolve, which would block forever.
             if (CorrectionRequested == null) return recognizedText;
 
-            if (Interlocked.Increment(ref correctionsPending) == 1) correctionGate.Reset();
+            if (Interlocked.Increment(ref correctionsPending) == 1)
+            {
+                correctionGate.Reset();
+                scanStopwatch.Stop();
+            }
 
             var clone = CloneBitmap(image);
             try
@@ -431,7 +432,11 @@ namespace InventoryKamera
             finally
             {
                 clone.Dispose();
-                if (Interlocked.Decrement(ref correctionsPending) == 0) correctionGate.Set();
+                if (Interlocked.Decrement(ref correctionsPending) == 0)
+                {
+                    scanStopwatch.Start();
+                    correctionGate.Set();
+                }
             }
         }
 

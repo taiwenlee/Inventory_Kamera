@@ -20,6 +20,10 @@ namespace InventoryKamera
         void SetMaterial(Bitmap nameplate, Bitmap quantity, string name, int count);
         void SetMora(Bitmap mora, int count);
         void SetCharacter_Talent(Bitmap bm, string text, int i);
+        void BeginScan(IScanSettings settings);
+        void BeginStage(ScanStage stage);
+        void ItemScanned();
+        void EndScan(bool completed);
         void SetWeapon_Max(int value);
         void SetArtifact_Max(int value);
         void SetCharacter_Max(int value);
