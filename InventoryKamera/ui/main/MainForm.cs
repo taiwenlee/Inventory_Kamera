@@ -305,24 +305,6 @@ namespace InventoryKamera
             Navigation_Image.Invoke(render);
         }
 
-        private double ScannerDelayValue(int value)
-        {
-            switch (value)
-            {
-                case 0:
-                    return 0.5;
-
-                case 1:
-                    return 1;
-
-                case 2:
-                    return 1.5;
-
-                default:
-                    return 1;
-            }
-        }
-
         private void Hotkey_Pressed(object sender, HotkeyEventArgs e)
         {
             Logger.Info("Hotkey pressed");
@@ -380,6 +362,12 @@ namespace InventoryKamera
                 }
                 catch (Exception) { }
                 Properties.Settings.Default.UpgradeNeeded = false;
+                Properties.Settings.Default.Save();
+            }
+
+            if (Properties.Settings.Default.ScanSpeed < 0)
+            {
+                Properties.Settings.Default.ScanSpeed = ScanTiming.SpeedFromOldDelay(Properties.Settings.Default.ScannerDelay);
                 Properties.Settings.Default.Save();
             }
 
@@ -493,6 +481,16 @@ namespace InventoryKamera
                 return false;
             }
 
+            const int smallestReadableWidth = 1600;
+            if (Navigation.GetSize().Width < smallestReadableWidth
+                && MessageBox.Show(
+                    $"Text is very small at {Navigation.GetSize().Width}x{Navigation.GetSize().Height}, so some items will be missing or have the wrong numbers. " +
+                    "For a reliable scan, set Genshin to 1920x1080 or larger." + Environment.NewLine + Environment.NewLine + "Scan anyway?",
+                    "Game window is small", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                return false;
+            }
+
             // CaptureWindow() downscales above 1080p (Navigation.CaptureScale), so compare against the
             // expected scaled size rather than the real window size directly.
             using (var capture = Navigation.CaptureWindow())
@@ -561,7 +559,7 @@ namespace InventoryKamera
                     $"\tMin Artifact Rarity:\t {settings.MinimumArtifactRarity}\n" +
                     $"\tMin Artifact Level:\t\t {settings.MinimumArtifactLevel}\n" +
                     $"\tEquip Artifacts:\t\t {settings.EquipArtifacts}\n" +
-                    $"\tDelay:\t\t\t\t\t {settings.ScannerDelay}";
+                    $"\tDelay:\t\t\t\t\t {ScanTiming.SpeedNames[Math.Clamp(settings.ScanSpeed, 0, ScanTiming.SpeedNames.Length - 1)]}";
 
                 Logger.Info("Scan settings: {0}", options);
 
@@ -596,7 +594,8 @@ namespace InventoryKamera
                         Logger.Info("Resolution: {0}x{1}", Navigation.GetSize().Width, Navigation.GetSize().Height);
 
                         // Add navigation delay
-                        Navigation.SetDelay(ScannerDelayValue(Properties.Settings.Default.ScannerDelay));
+                        (ScanTiming.Current, double delay) = ScanTiming.ForSpeed(Properties.Settings.Default.ScanSpeed);
+                        Navigation.SetDelay(delay);
 
 
                         if (isSpeedTest)

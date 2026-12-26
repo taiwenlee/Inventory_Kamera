@@ -45,9 +45,10 @@ namespace InventoryKamera
 				if (Characters[i].NameGOOD.ToLower() == "tartaglia" && Characters[i].Ascension >= 4)
 				{
 					Logger.Info("Ascension 4+ Tartaglia found at position {0}.", i);
-					if (i < 4)
+					int partySize = PartySizeWithTartaglia(Characters.Take(4).Select(c => c.Talents["auto"]).ToArray(), i);
+					if (partySize > 0)
 					{
-						for (int j = 0; j < 4; j++)
+						for (int j = 0; j < partySize; j++)
 						{
 							Characters[j].Talents["auto"] -= 1;
 							Logger.Info("Applied Tartaglia auto attack fix to {0} at position {1}.", Characters[j].NameGOOD, j);
@@ -63,6 +64,15 @@ namespace InventoryKamera
 				}
 				else if (Characters[i].NameGOOD.ToLower() == "tartaglia") break;
 			}
+		}
+
+		internal static int PartySizeWithTartaglia(int[] autoLevels, int tartaglia)
+		{
+			if (tartaglia >= autoLevels.Length) return 0;
+
+			int unboosted = Array.IndexOf(autoLevels, 1);
+			if (unboosted < 0) return autoLevels.Length;
+			return unboosted > tartaglia ? unboosted : 0;
 		}
 
 		private void ApplySkirkFix(List<Character> Characters)
@@ -125,7 +135,7 @@ namespace InventoryKamera
 			{
 				Logger.Warn("The character screen didn't open from the inventory; going back to the game to open it.");
 				controller.MashBack();
-				Thread.Sleep(Math.Max(4000, InventoryScraper.ScaledControllerDelay(3000)));
+				game.PreciseTimer.Wait(Math.Max(4000, InventoryScraper.ScaledControllerDelay(3000)));
 				EnterCharacterMenu(controller);
 			}
 
@@ -157,7 +167,7 @@ namespace InventoryKamera
 
 				for (int wait = 0; wait < 10 && !string.IsNullOrWhiteSpace(name) && name == previousName; wait++)
 				{
-					Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
+					game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(100));
 					rawRead = ScanNameAndElement(ref name, ref element, IsNewOnScreen);
 				}
 
@@ -251,8 +261,8 @@ namespace InventoryKamera
 						throw ScanStartException.MenuNotOpened("character screen");
 				}
 
-				controller.TapButton(Xbox360Button.RightShoulder, InventoryScraper.ScaledControllerDelay(80));
-				Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
+				controller.TapButton(Xbox360Button.RightShoulder, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.RosterHold));
+				game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.RosterSettle));
 				gapSinceLastRecorded++;
 				position++;
 
@@ -299,9 +309,10 @@ namespace InventoryKamera
 				// scan. See VerifyOnExpectedCharacter.
 				if (!VerifyOnExpectedCharacter(controller, character, slots, lap, "Constellation")) return false;
 
-				character.Constellation = IsFourStarCharacter(character)
-					? ScanConstellationsGreedy(controller, character)
-					: ScanConstellations(controller, character);
+				character.Constellation = ReadConstellationPage(character)
+					?? (IsFourStarCharacter(character)
+						? ScanConstellationsGreedy(controller, character)
+						: ScanConstellations(controller, character));
 				Logger.Info("{0} Constellation: {1}", character.NameGOOD, character.Constellation);
 				return true;
 			}
@@ -356,8 +367,8 @@ namespace InventoryKamera
 		{
 			for (int t = 0; t < taps; t++)
 			{
-				controller.TapButton(button, InventoryScraper.ScaledControllerDelay(80));
-				Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
+				controller.TapButton(button, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.RosterHold));
+				game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.RosterSettle));
 			}
 		}
 
@@ -477,16 +488,16 @@ namespace InventoryKamera
 			controller.MashBack();
 
 			controller.EnterControllerMode();
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(2000));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(2000));
 			controller.OpenMenu();
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(2000));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(2000));
 			controller.Move(GameController.MenuDirection.Right, 2,
 				holdMs: InventoryScraper.ScaledControllerDelay(300), settleMs: InventoryScraper.ScaledControllerDelay(300));
 			controller.Move(GameController.MenuDirection.Down, 1,
 				holdMs: InventoryScraper.ScaledControllerDelay(300), settleMs: InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(600));
 			controller.TapButton(Xbox360Button.B, holdMs: InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(Math.Max(3000, InventoryScraper.ScaledControllerDelay(2000)));
+			game.PreciseTimer.Wait(Math.Max(ScanTiming.Current.MenuWaitMs, InventoryScraper.ScaledControllerDelay(2000)));
 		}
 
 		private bool SwitchFromInventory(GameController controller)
@@ -494,10 +505,10 @@ namespace InventoryKamera
 			int moveDelay = InventoryScraper.ScaledControllerDelay(300);
 
 			controller.TapButton(Xbox360Button.A);
-			Thread.Sleep(Math.Max(1500, InventoryScraper.ScaledControllerDelay(2000)));
+			game.PreciseTimer.Wait(Math.Max(1500, InventoryScraper.ScaledControllerDelay(2000)));
 			controller.Move(GameController.MenuDirection.Right, 2, holdMs: moveDelay, settleMs: moveDelay);
 			controller.Move(GameController.MenuDirection.Up, 1, holdMs: moveDelay, settleMs: moveDelay);
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(600));
 			if (scanSettings.LogScreenshots)
 			{
 				Directory.CreateDirectory("./logging/characters");
@@ -505,7 +516,7 @@ namespace InventoryKamera
 					screenshot.Save("./logging/characters/menu_before_characters.png");
 			}
 			controller.TapButton(Xbox360Button.B, holdMs: moveDelay);
-			Thread.Sleep(Math.Max(3000, InventoryScraper.ScaledControllerDelay(2000)));
+			game.PreciseTimer.Wait(Math.Max(ScanTiming.Current.MenuWaitMs, InventoryScraper.ScaledControllerDelay(2000)));
 
 			string name = null, element = null;
 			ScanNameAndElement(ref name, ref element, (_, _) => false);
@@ -520,7 +531,7 @@ namespace InventoryKamera
 				string currentName = null, currentElement = null;
 				for (int attempt = 0; attempt < 4; attempt++)
 				{
-					if (attempt > 0) Thread.Sleep(InventoryScraper.ScaledControllerDelay(100));
+					if (attempt > 0) game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(100));
 
 					ScanNameAndElement(ref currentName, ref currentElement, character.Matches);
 					if (character.Matches(currentName, currentElement)) return true;
@@ -534,6 +545,9 @@ namespace InventoryKamera
 				{
 					Logger.Warn("{0} scan expected \"{1}\" but the selected slot reads \"{2}\" -- skipping this character.",
 						phaseLabel, character.NameGOOD, currentName ?? "(unreadable)");
+					Directory.CreateDirectory("./logging/characters");
+					using (var screenshot = Navigation.CaptureWindow())
+						screenshot.Save($"./logging/characters/{phaseLabel}_{character.NameGOOD}_unreadable.png".ToLower());
 					return false;
 				}
 
@@ -773,7 +787,13 @@ namespace InventoryKamera
 					Bitmap n;
 					if (attempts < 14)
 					{
-						n = GenshinProcesor.IsolateColors(bm, 40, NameTextColor);
+						n = GenshinProcesor.IsolateColors(bm, attempts % 4 < 2 ? 40 : 80, NameTextColor);
+						if (attempts % 4 > 0)
+						{
+							Bitmap small = n;
+							n = GenshinProcesor.ScaleImage(small, attempts % 4 == 3 ? 3 : 2);
+							small.Dispose();
+						}
 					}
 					else
 					{
@@ -783,11 +803,12 @@ namespace InventoryKamera
 						n = GenshinProcesor.ResizeImage(n, n.Width * 2, n.Height * 2);
 					}
 
-					string block = ocrService.AnalyzeText(n, Tesseract.PageSegMode.Auto).ToLower().Trim();
 					string line = ocrService.AnalyzeText(n, Tesseract.PageSegMode.SingleLine).ToLower().Trim();
 
 					// Characters with wrapped names will not have a slash
-					string nameAndElement = line.Contains("/") ? line : block;
+					string nameAndElement = line.Contains("/")
+						? line
+						: ocrService.AnalyzeText(n, Tesseract.PageSegMode.Auto).ToLower().Trim();
 					rawText = nameAndElement;
 
 					if (nameAndElement.Contains("/"))
@@ -934,7 +955,7 @@ namespace InventoryKamera
 			int constellation;
 
 			controller.TapButton(Xbox360Button.B, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationOpen));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationOpen));
 
 			Bitmap constellationShot = null;
 			for (constellation = 0; constellation < 6; constellation++)
@@ -962,11 +983,50 @@ namespace InventoryKamera
 			}
 
 			controller.TapButton(Xbox360Button.A, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationClose));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationClose));
 
 			progressReporter.SetCharacter_Constellation(constellationShot, constellation);
 			constellationShot?.Dispose();
 			return constellation;
+		}
+
+		private ConstellationPage constellationPage;
+		private byte[] previousConstellationIcons;
+		private int unclearConstellationPages;
+
+		private int? ReadConstellationPage(Character character)
+		{
+			const int maxReads = 40;
+			const int maxUnclearPages = 3;
+			if (!ScanTiming.Current.OnePictureConstellations || unclearConstellationPages >= maxUnclearPages) return null;
+
+			constellationPage ??= new ConstellationPage(Navigation.GetHeight() / (double)Navigation.GetWidth());
+
+			for (int read = 1; read <= maxReads; read++)
+			{
+				using (Bitmap strip = Navigation.CaptureRegion(
+					x: (int)(ConstellationPage.Left * Navigation.GetWidth()),
+					y: (int)(constellationPage.Top * Navigation.GetHeight()),
+					width: (int)(ConstellationPage.Width * Navigation.GetWidth()),
+					height: (int)(constellationPage.Height * Navigation.GetHeight())))
+				{
+					int? activated = constellationPage.CountActivated(strip);
+					byte[] icons = constellationPage.SampleIcons(strip);
+					if (activated.HasValue && !ConstellationPage.IsSamePage(previousConstellationIcons, icons))
+					{
+						if (read > 1) Logger.Debug("Constellation page of {0} was ready after {1} reads (icons shifted by {2})", character.NameGOOD, read, constellationPage.Shift);
+						previousConstellationIcons = icons;
+						unclearConstellationPages = 0;
+						progressReporter.SetCharacter_Constellation(strip, activated.Value);
+						return activated;
+					}
+				}
+				game.PreciseTimer.Wait(10);
+			}
+
+			unclearConstellationPages++;
+			Logger.Warn("Could not read {0}'s constellation from the page; checking each one instead.", character.NameGOOD);
+			return null;
 		}
 
 		private bool ReadConstellationActivated(Rectangle activatedRegion)
@@ -1021,7 +1081,7 @@ namespace InventoryKamera
 				Bottom: (int)( 0.8777 * Navigation.GetHeight() ));
 
 			controller.TapButton(Xbox360Button.B, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationOpen));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationOpen));
 
 			controller.MoveStep(GameController.MenuDirection.Up,
 				holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationStep));
@@ -1056,7 +1116,7 @@ namespace InventoryKamera
 			}
 
 			controller.TapButton(Xbox360Button.A, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationClose));
+			game.PreciseTimer.Wait(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationClose));
 
 			progressReporter.SetCharacter_Constellation(constellationShot, constellation);
 			constellationShot?.Dispose();
@@ -1138,7 +1198,7 @@ namespace InventoryKamera
 				previousLevels = complete ? levels : null;
 				bm.Dispose();
 				attempt++;
-				Navigation.SystemWait(Navigation.Speed.Fast);
+				Navigation.SystemWait((float)ScanTiming.Current.TalentRecheck);
 			}
 
 			// The loop only sets all three talents together (on a successful read) then breaks; if

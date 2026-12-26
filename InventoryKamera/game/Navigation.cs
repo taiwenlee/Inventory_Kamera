@@ -432,7 +432,7 @@ namespace InventoryKamera
 
 		public static void Wait(int ms = 1000)
 		{
-			Thread.Sleep(ms);
+			game.PreciseTimer.Wait(ms);
 		}
 
 		public static void SetDelay(double _delay)

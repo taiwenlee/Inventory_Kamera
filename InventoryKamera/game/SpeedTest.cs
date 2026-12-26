@@ -10,11 +10,13 @@ namespace InventoryKamera.game
     {
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
-        private const int ArtifactSample = 300;
+        private const int LongArtifactSample = 900;
+        private const int ShortArtifactSample = 300;
+        internal const double WorthwhileGain = 0.03;
 
         public const string Introduction =
-            "This scans your characters several times with shorter and shorter constellation waits, and checks every " +
-            "result against a normal-speed scan. It takes about 12 minutes.\n\n" +
+            "This scans artifacts, materials and characters again and again with different short waits, " +
+            "and checks every result against the Fast setting. It takes about 16 minutes.\n\n" +
             "Leave Genshin open with no menu showing, and don't touch the mouse, keyboard or game until it finishes. " +
             "Press Enter to stop early.\n\n" +
             "Nothing is exported.";
@@ -33,7 +35,7 @@ namespace InventoryKamera.game
             public bool ScanCharacters => part == Part.Characters;
             public bool ScanCharDevItems => false;
             public bool ScanMaterials => part == Part.Materials;
-            public int ScannerDelay => 0;
+            public int ScanSpeed => 0;
             public decimal MinimumWeaponRarity => inner.MinimumWeaponRarity;
             public decimal MinimumArtifactRarity => inner.MinimumArtifactRarity;
             public decimal MinimumWeaponLevel => inner.MinimumWeaponLevel;
@@ -48,74 +50,125 @@ namespace InventoryKamera.game
             public string Manequin2Name => inner.Manequin2Name;
         }
 
-        private static readonly ScanTiming Normal = new ScanTiming();
+        private static readonly (int hold, int settle)[] MoveSteps = { (25, 15), (25, 8), (25, 1), (22, 15), (22, 8), (20, 15) };
 
-        private static readonly ScanTiming[] CharacterCandidates =
+        private static ScanTiming[] Candidates(Part part)
         {
-            ScanTiming.Fast with { Name = "shorter waits", ConstellationHold = 200, ConstellationOpen = 400, ConstellationStep = 240, ConstellationClose = 160 },
-            ScanTiming.Fast with { Name = "much shorter waits", ConstellationHold = 160, ConstellationOpen = 240, ConstellationStep = 120, ConstellationClose = 80 },
-            ScanTiming.Fast with { Name = "shortest waits", ConstellationHold = 100, ConstellationOpen = 120, ConstellationStep = 80, ConstellationClose = 80 },
-        };
+            const int scale = 4;
+            ScanTiming start = ScanTiming.Fastest;
+            switch (part)
+            {
+                case Part.Artifacts:
+                    return MoveSteps.Select(m => start with
+                    {
+                        Name = $"press {m.hold} ms, release {m.settle} ms", ArtifactHold = m.hold * scale, ArtifactSettle = m.settle * scale,
+                    }).ToArray();
+                case Part.Materials:
+                    return MoveSteps.Select(m => start with
+                    {
+                        Name = $"press {m.hold} ms, release {m.settle} ms", MaterialHold = m.hold * scale, MaterialSettle = m.settle * scale,
+                    }).ToArray();
+                default:
+                    return new[] { (20, 12, 30), (20, 12, 17), (17, 5, 17) }.Select(c => start with
+                    {
+                        Name = $"press {c.Item1} ms, release {c.Item2} ms, talent check {c.Item3} ms",
+                        RosterHold = c.Item1 * scale, RosterSettle = c.Item2 * scale, TalentRecheck = c.Item3 * 2,
+                    }).ToArray();
+            }
+        }
 
         public static string Run(ScanViewModel progressReporter)
         {
             var summary = new StringBuilder();
-            ScanTiming.Current = Normal;
             Navigation.SetDelay(0.5);
             try
             {
-                ScanTiming.Current = FindFastest(Part.Characters, CharacterCandidates, ScanTiming.Fast, progressReporter, summary) with { ArtifactLimit = 0 };
-                summary.AppendLine().Append("The fastest correct settings are on until you close Kamera. Press Start to try them on a full scan.");
+                foreach (Part part in new[] { Part.Artifacts, Part.Materials, Part.Characters })
+                {
+                    ScanTiming best = FindFastest(part, progressReporter, summary);
+                    if (best == null) continue;
+
+                    switch (part)
+                    {
+                        case Part.Artifacts:
+                            ScanTiming.Fastest = ScanTiming.Fastest with { ArtifactHold = best.ArtifactHold, ArtifactSettle = best.ArtifactSettle };
+                            break;
+                        case Part.Materials:
+                            ScanTiming.Fastest = ScanTiming.Fastest with
+                            {
+                                MaterialHold = best.MaterialHold, MaterialSettle = best.MaterialSettle,
+                                WeaponHold = best.MaterialHold, WeaponSettle = best.MaterialSettle,
+                            };
+                            break;
+                        default:
+                            ScanTiming.Fastest = ScanTiming.Fastest with
+                            {
+                                RosterHold = best.RosterHold, RosterSettle = best.RosterSettle, TalentRecheck = best.TalentRecheck,
+                            };
+                            break;
+                    }
+                }
+                summary.AppendLine().Append("The Fastest speed setting now uses the best results until you close Kamera.");
             }
             catch (OperationCanceledException)
             {
-                ScanTiming.Current = ScanTiming.Fast;
-                summary.AppendLine().Append("Stopped early. The earlier fast settings are back on.");
+                summary.AppendLine().Append("Stopped early. The Fastest speed setting uses whatever was finished.");
             }
-            catch
+            finally
             {
-                ScanTiming.Current = ScanTiming.Fast;
-                throw;
+                Logger.Info("Speed test result:\n{0}\nFastest is now: {1}", summary, ScanTiming.Fastest);
             }
-
-            Logger.Info("Speed test result:\n{0}\nNow using: {1}", summary, ScanTiming.Current);
             return summary.ToString();
         }
 
-        private static ScanTiming FindFastest(Part part, ScanTiming[] candidates, ScanTiming fallback, ScanViewModel progressReporter, StringBuilder summary)
+        private static ScanTiming FindFastest(Part part, ScanViewModel progressReporter, StringBuilder summary)
         {
             summary.AppendLine($"{part}:");
-            var expected = RunOnce(part, Normal, progressReporter, out double normalSeconds);
-            summary.AppendLine($"  normal: {normalSeconds:0.0} s, {expected.Count} read");
+            ScanTiming baseline = ScanTiming.Fast with { ArtifactLimit = LongArtifactSample, OnePictureConstellations = false };
+            var expected = RunOnce(part, baseline, progressReporter, out double baselineSeconds);
+            summary.AppendLine($"  Fast setting: {baselineSeconds:0.0} s, {expected.Count} read");
             if (expected.Count == 0)
             {
                 summary.AppendLine("  nothing was read, so this part was skipped");
-                return fallback;
+                return null;
             }
 
-            bool Passes(ScanTiming candidate, string label)
+            bool Passes(ScanTiming candidate, int limit, string label, out double seconds)
             {
-                var actual = RunOnce(part, candidate, progressReporter, out double seconds);
-                List<string> differences = Compare(expected, actual);
+                var actual = RunOnce(part, candidate with { ArtifactLimit = limit }, progressReporter, out seconds);
+                var wanted = part == Part.Artifacts ? FirstArtifacts(expected, limit) : expected;
+                List<string> differences = Compare(wanted, actual);
                 summary.AppendLine($"  {label}: {seconds:0.0} s, {differences.Count} different");
                 foreach (string difference in differences.Take(20))
                     Logger.Warn("Speed test {0} \"{1}\": {2}", part, label, difference);
                 return differences.Count == 0;
             }
 
-            var passed = new Stack<ScanTiming>();
-            foreach (ScanTiming candidate in candidates)
+            var passed = new List<(ScanTiming timing, double seconds)>();
+            foreach (ScanTiming candidate in Candidates(part))
             {
-                if (!Passes(candidate, candidate.Name)) break;
-                passed.Push(candidate);
+                if (Passes(candidate, ShortArtifactSample, candidate.Name, out double seconds)) passed.Add((candidate, seconds));
             }
 
             while (passed.Count > 0)
             {
-                ScanTiming fastest = passed.Pop();
-                if (Passes(fastest, fastest.Name + ", again")) return fastest;
+                int pick = PickFastest(passed.Select(p => p.seconds).ToList());
+                ScanTiming fastest = passed[pick].timing;
+                if (Passes(fastest, LongArtifactSample, fastest.Name + ", long check", out _)) return fastest;
+                passed.RemoveAt(pick);
             }
-            return fallback;
+            return null;
+        }
+
+        internal static int PickFastest(IReadOnlyList<double> seconds)
+        {
+            double limit = seconds.Min() * (1 + WorthwhileGain);
+            return Enumerable.Range(0, seconds.Count).First(i => seconds[i] <= limit);
+        }
+
+        internal static Dictionary<string, string> FirstArtifacts(Dictionary<string, string> artifacts, int limit)
+        {
+            return artifacts.Where(a => int.Parse(a.Key.Split(' ')[1]) < limit).ToDictionary(a => a.Key, a => a.Value);
         }
 
         internal static List<string> Compare(Dictionary<string, string> expected, Dictionary<string, string> actual)
@@ -132,7 +185,7 @@ namespace InventoryKamera.game
             Logger.Info("Speed test starting: {0}, {1}", part, timing.Name);
             progressReporter.ResetCounters();
             progressReporter.SetProgramStatus($"Speed test: {part}, {timing.Name}");
-            ScanTiming.Current = timing with { ArtifactLimit = ArtifactSample };
+            ScanTiming.Current = timing;
             ScanTiming.LastSeconds = 0;
 
             var scanner = new GameScanner(progressReporter, new TestSettings(part));

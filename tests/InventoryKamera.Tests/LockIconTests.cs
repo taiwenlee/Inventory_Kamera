@@ -20,12 +20,32 @@ namespace InventoryKamera.Tests
             return icon;
         }
 
+        [Theory]
+        [InlineData(74, 71)]
+        [InlineData(49, 47)]
+        [InlineData(37, 35)]
+        [InlineData(32, 35)]
+        [InlineData(27, 30)]
+        [InlineData(24, 27)]
+        public void IsLocked_ChecksTheSamePartOfTheIconAtEverySize(int width, int height)
+        {
+            using (var icon = new Bitmap(width, height, PixelFormat.Format24bppRgb))
+            using (var g = Graphics.FromImage(icon))
+            using (var button = new SolidBrush(Color.FromArgb(70, 80, 100)))
+            {
+                g.Clear(Color.FromArgb(236, 229, 216));
+                g.FillRectangle(button, width * 0.1f, width * 0.1f, width * 0.8f, width * 0.8f);
+                g.FillRectangle(Brushes.Salmon, width * 0.3f, width * 0.3f, width * 0.4f, width * 0.4f);
+                Assert.True(InventoryScraper.IsLocked(icon, 0.2));
+            }
+        }
+
         private static (bool locked, int reads) Read(ref byte[] unlockedIcon, params double[] frames)
         {
             int reads = 0;
-            using (var icon = InventoryScraper.WaitForLockIcon(Icon(frames[0]), 10, ref unlockedIcon,
+            using (var icon = InventoryScraper.WaitForLockIcon(Icon(frames[0]), 0.2, ref unlockedIcon,
                 () => Icon(frames[System.Math.Min(++reads, frames.Length - 1)])))
-                return (InventoryScraper.IsLocked(icon, 10), reads);
+                return (InventoryScraper.IsLocked(icon, 0.2), reads);
         }
 
         [Fact]
@@ -65,9 +85,9 @@ namespace InventoryKamera.Tests
         {
             byte[] unlockedIcon = null;
             int reads = 0;
-            using (var icon = InventoryScraper.WaitForLockIcon(Icon(0.2), 10, ref unlockedIcon,
+            using (var icon = InventoryScraper.WaitForLockIcon(Icon(0.2), 0.2, ref unlockedIcon,
                 () => Icon(++reads % 2 == 0 ? 0.2 : 0.4)))
-                Assert.False(InventoryScraper.IsLocked(icon, 10));
+                Assert.False(InventoryScraper.IsLocked(icon, 0.2));
             Assert.Equal(12, reads);
             Assert.Null(unlockedIcon);
         }

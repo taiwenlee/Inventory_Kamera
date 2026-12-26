@@ -29,6 +29,31 @@ namespace InventoryKamera
 
         private void SetSortByObtained(GameController controller)
         {
+            const int maxTries = 4;
+            bool wanted = SortByObtained > 0;
+
+            for (int tries = 0; ; tries++)
+            {
+                if (IsSortedByObtained() == wanted)
+                {
+                    Logger.Info("Sort-by-obtained is {0} after {1} press(es).", wanted ? "on" : "off", tries);
+                    return;
+                }
+                if (tries == maxTries || GameScanner.CancelRequested) break;
+
+                controller.MoveStep(GameController.MenuDirection.Up, holdMs: MenuDelay(100, 60), settleMs: MenuDelay(200, 120));
+                controller.TapButton(Xbox360Button.B, holdMs: MenuDelay(100, 80));
+                game.PreciseTimer.Wait(MenuDelay(500, 350));
+                controller.MoveStep(GameController.MenuDirection.Down, holdMs: MenuDelay(100, 60), settleMs: MenuDelay(200, 200));
+            }
+
+            progressReporter.AddError(wanted
+                ? "Could not turn on Sort by Obtained in Genshin, so the newest artifacts may not be the ones scanned."
+                : "Could not turn off Sort by Obtained in Genshin, so some artifacts may be missing. Turn it off in the artifact inventory and scan again.");
+        }
+
+        private bool IsSortedByObtained()
+        {
             using (var x = Navigation.CaptureRegion(
                 x: (int)(0.6563 * Navigation.GetWidth()),
                 y: (int)((Navigation.IsNormal ? 0.1247 : 0.1121) * Navigation.GetHeight()),
@@ -36,28 +61,44 @@ namespace InventoryKamera
                 height: (int)(0.0218 * Navigation.GetHeight())))
             {
                 SaveDebugScreenshot(x, "artifacts/sortbyobtained/region");
-
-                Color sortObtainedTrue = Color.FromArgb(255, 212, 188, 142);
-                Color sortObtainedStatus = x.GetPixel(x.Width / 2, x.Height / 2);
-                var sortObtained = GenshinProcesor.CompareColors(sortObtainedTrue, sortObtainedStatus);
-                Logger.Info("Sort-by-obtained pixel check: sampled={0} reference={1} matched={2} wantObtained={3}",
-                    sortObtainedStatus, sortObtainedTrue, sortObtained, SortByObtained > 0);
-                if (SortByObtained > 0 ^ sortObtained)
-                {
-                    Logger.Info("Sort-by-obtained: toggling (currently {0}, want {1}).", sortObtained, SortByObtained > 0);
-                    controller.MoveStep(GameController.MenuDirection.Up, holdMs: ScaledControllerDelay(100), settleMs: ScaledControllerDelay(200));
-                    controller.TapButton(Xbox360Button.B, holdMs: ScaledControllerDelay(100));
-                    Thread.Sleep(ScaledControllerDelay(500));
-                    controller.MoveStep(GameController.MenuDirection.Down, holdMs: ScaledControllerDelay(100), settleMs: ScaledControllerDelay(200));
-                }
-                else
-                {
-                    Logger.Info("Sort-by-obtained: already {0}, no toggle needed.", sortObtained);
-                }
+                double gold = GoldShare(x);
+                Logger.Info("Sort-by-obtained switch is {0:P0} gold.", gold);
+                return gold > 0.5;
             }
         }
 
+        internal static double GoldShare(Bitmap image)
+        {
+            Color gold = Color.FromArgb(255, 212, 188, 142);
+            int matches = 0;
+            for (int y = 0; y < image.Height; y++)
+                for (int x = 0; x < image.Width; x++)
+                    if (GenshinProcesor.CompareColors(gold, image.GetPixel(x, y))) matches++;
+            return (double)matches / (image.Width * image.Height);
+        }
+
         private void ClearFilters(GameController controller)
+        {
+            const int maxTries = 3;
+            for (int tries = 0; IsFilterActive(); tries++)
+            {
+                if (tries == maxTries || GameScanner.CancelRequested)
+                {
+                    progressReporter.AddError("Could not clear the artifact filters in Genshin, so some artifacts may be missing. Clear them and scan again.");
+                    return;
+                }
+
+                Logger.Info("Artifact filters active -- clearing.");
+                controller.TapButton(Xbox360Button.Left, holdMs: MenuDelay(100, 80));
+                game.PreciseTimer.Wait(MenuDelay(200, 200));
+                controller.TapButton(Xbox360Button.LeftThumb, holdMs: MenuDelay(100, 80));
+                game.PreciseTimer.Wait(MenuDelay(500, 350));
+                controller.TapButton(Xbox360Button.A, holdMs: MenuDelay(100, 80));
+                game.PreciseTimer.Wait(MenuDelay(200, 350));
+            }
+        }
+
+        private bool IsFilterActive()
         {
             using (var x = Navigation.CaptureRegion(
                 x: (int)(0.0740 * Navigation.GetWidth()),
@@ -66,31 +107,9 @@ namespace InventoryKamera
                 height: (int)(0.0306 * Navigation.GetHeight())))
             {
                 SaveDebugScreenshot(x, "artifacts/filters/indicator");
-                var t = ocrService.AnalyzeText(x).Trim().ToLower();
-                bool filterActive = t != null && t.Contains("filter");
-                Logger.Info("Filter-active OCR: rawText=\"{0}\" containsFilter={1}", t, filterActive);
-
-                if (filterActive)
-                {
-                    Logger.Info("Artifact filters active -- clearing.");
-                    using (var before = Navigation.CaptureWindow()) SaveDebugScreenshot(before, "artifacts/filters/reset_0_before");
-
-                    controller.TapButton(Xbox360Button.Left, holdMs: ScaledControllerDelay(100));
-                    Thread.Sleep(ScaledControllerDelay(200));
-                    using (var afterLeft = Navigation.CaptureWindow()) SaveDebugScreenshot(afterLeft, "artifacts/filters/reset_1_afterleft");
-
-                    controller.TapButton(Xbox360Button.LeftThumb, holdMs: ScaledControllerDelay(100));
-                    Thread.Sleep(ScaledControllerDelay(500));
-                    using (var afterLS = Navigation.CaptureWindow()) SaveDebugScreenshot(afterLS, "artifacts/filters/reset_2_afterls");
-
-                    controller.TapButton(Xbox360Button.A, holdMs: ScaledControllerDelay(100));
-                    Thread.Sleep(ScaledControllerDelay(200));
-                    using (var afterBack = Navigation.CaptureWindow()) SaveDebugScreenshot(afterBack, "artifacts/filters/reset_3_afterback");
-                }
-                else
-                {
-                    Logger.Info("No active artifact filters -- nothing to clear.");
-                }
+                string text = ocrService.AnalyzeText(x).Trim().ToLower();
+                Logger.Info("Filter-active OCR: rawText=\"{0}\" containsFilter={1}", text, text.Contains("filter"));
+                return text.Contains("filter");
             }
         }
 
@@ -135,6 +154,8 @@ namespace InventoryKamera
                 width: (int)(card.Width * 0.8397),
                 height: (int)(card.Height * 0.1991)));
         }
+
+        private const double LockSamplePosition = 0.2;
 
         private Bitmap GetLockedBitmap(Bitmap card, bool isSanctified = false)
         {
@@ -236,7 +257,7 @@ namespace InventoryKamera
                 using (var lockedBitmap = GetLockedBitmap(card, sanctified))
                 {
                     SaveDebugScreenshot(lockedBitmap, "SelectedArtifactDetailsLocked");
-                    locked = IsLocked(lockedBitmap, 10);
+                    locked = IsLocked(lockedBitmap, LockSamplePosition);
                 }
 
                 return (setName, gearSlot, mainStat, level, sanctified, equipped, locked, subStatsSummary);
@@ -279,7 +300,7 @@ namespace InventoryKamera
             if (beginMove != null)
             {
                 if (!belowRarity)
-                    artifactImages[6] = WaitForLockIcon(locked, 10, nextCard => GetLockedBitmap(nextCard, sanctified));
+                    artifactImages[6] = WaitForLockIcon(locked, LockSamplePosition, nextCard => GetLockedBitmap(nextCard, sanctified));
                 beginMove();
             }
             bool belowLevel = ScanArtifactLevel(level) < scanSettings.MinimumArtifactLevel;
@@ -306,7 +327,7 @@ namespace InventoryKamera
             }
 
             if (beginMove == null)
-                artifactImages[6] = WaitForLockIcon(locked, 10, nextCard => GetLockedBitmap(nextCard, sanctified));
+                artifactImages[6] = WaitForLockIcon(locked, LockSamplePosition, nextCard => GetLockedBitmap(nextCard, sanctified));
 
             Logger.Info("Artifact scan #{0}: queued for cataloguing (sanctified={1}).", id, sanctified);
             GameScanner.workerChannel.Writer.TryWrite(new OCRImageCollection(artifactImages, "artifact", id));
@@ -351,7 +372,8 @@ namespace InventoryKamera
 
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             byte[] previousCard = null;
-            int scanned = 0;
+            int scanned = 0, stuckReads = 0;
+            double cardSeconds = 0, moveSeconds = 0;
 
             while (scanned < artifactCount && !GameScanner.CancelRequested && !StopScanning)
             {
@@ -361,7 +383,10 @@ namespace InventoryKamera
                 // artifactImages, which either gets disposed immediately (filtered out) or flows
                 // into the worker channel for async cataloguing/disposal, matching QueueScan's
                 // mouse-path pattern. Disposing it here would race the worker thread.
+                double started = stopwatch.Elapsed.TotalSeconds;
                 Bitmap card = GetNextItemCard(ref previousCard);
+                if (cardStayedTheSame) stuckReads++;
+                cardSeconds += stopwatch.Elapsed.TotalSeconds - started;
                 Task move = null;
                 bool isLast = scanned + 1 >= artifactCount;
                 QueueScan(card, scanned, timing.MoveWhileReading && !isLast ? () => move = Task.Run(MoveToNext) : null);
@@ -369,10 +394,18 @@ namespace InventoryKamera
 
                 if (isLast) break;
 
+                started = stopwatch.Elapsed.TotalSeconds;
                 if (move != null) move.GetAwaiter().GetResult();
                 else MoveToNext();
+                moveSeconds += stopwatch.Elapsed.TotalSeconds - started;
             }
+            const int tooManyStuckReads = 10;
+            if (stuckReads >= tooManyStuckReads)
+                progressReporter.AddError($"The artifact scan stopped moving for {stuckReads} items, so some artifacts are probably missing.");
+
             ScanTiming.LastSeconds = stopwatch.Elapsed.TotalSeconds;
+            Logger.Info("Artifact scan time: {0:0.0} s, {1:0.0} s of it capturing cards and {2:0.0} s waiting for moves.",
+                ScanTiming.LastSeconds, cardSeconds, moveSeconds);
 
             Logger.Info("Controller artifact scan finished: {0} of {1} scanned (cancelled={2}, stopped={3})",
                 scanned, artifactCount, GameScanner.CancelRequested, StopScanning);
@@ -410,7 +443,7 @@ namespace InventoryKamera
 				bool b_equipped = GenshinProcesor.CompareColors(equippedColor, equippedStatus);
 
 				// Check for lock color
-				_lock = IsLocked(bm[a_lock], 10);
+				_lock = IsLocked(bm[a_lock], LockSamplePosition);
 
 				// Improved Scanning using multi threading
 				List<Task> tasks = new List<Task>();
@@ -419,7 +452,6 @@ namespace InventoryKamera
 				var taskMain  = taskGear.ContinueWith( (antecedent) => mainStat = ScanArtifactMainStat(bm[a_mainStat], antecedent.Result));
 				var taskLevel = Task.Run(() => level = ScanArtifactLevel(bm[a_level]));
 				var taskSubs  = Task.Run(() => (subStats, unactivatedSubStats) = ScanArtifactSubStats(bm[a_subStats]));
-				var taskEquip = Task.Run(() => equippedCharacter = ScanArtifactEquippedCharacter(bm[a_equippedCharacter]));
 				var taskName = Task.Run(() => (setName, pendingSet) = ScanArtifactSetDeferred(bm[a_name]));
 
 				tasks.Add(taskGear);
@@ -429,6 +461,7 @@ namespace InventoryKamera
 				tasks.Add(taskName);
 				if (b_equipped)
 				{
+					var taskEquip = Task.Run(() => equippedCharacter = ScanArtifactEquippedCharacter(bm[a_equippedCharacter]));
 					tasks.Add(taskEquip);
 				}
 
@@ -555,6 +588,8 @@ namespace InventoryKamera
 			return int.TryParse(text, out int level) ? level : -1;
 		}
 
+		internal static string RepairPercent(string line) => Regex.Replace(line, @"(\d\.\d)(?!\d{2}|%)\w?", "$1%");
+
 		internal static (string stat, string value) SplitSubstat(string line)
 		{
 			Match result = Regex.Match(line, @"^(.*?)\d*\+\D{0,2}(\d.*)");
@@ -563,6 +598,23 @@ namespace InventoryKamera
 		}
 
 		private (List<SubStat> active, List<SubStat> unactivated) ScanArtifactSubStats(Bitmap artifactImage)
+        {
+            var first = ReadArtifactSubStats(artifactImage);
+            if (SubStatsLookComplete(first.active.Concat(first.unactivated))) return first;
+
+            using (Bitmap enlarged = GenshinProcesor.ScaleImage(artifactImage, 2))
+            {
+                var second = ReadArtifactSubStats(enlarged);
+                return SubStatsLookComplete(second.active.Concat(second.unactivated)) ? second : first;
+            }
+        }
+
+        internal static bool SubStatsLookComplete(IEnumerable<SubStat> substats)
+        {
+            return substats.Any() && substats.All(s => !string.IsNullOrWhiteSpace(s.stat) && s.value >= (s.stat.Contains("_") ? 1 : 9));
+        }
+
+		private (List<SubStat> active, List<SubStat> unactivated) ReadArtifactSubStats(Bitmap artifactImage)
         {
             Bitmap bm = (Bitmap)artifactImage.Clone();
 			List<string> lines = new List<string>();
@@ -604,9 +656,9 @@ namespace InventoryKamera
 					Logger.Debug("Parsing artifact substat: {0}", line);
 
 					SubStat substat = new SubStat();
-					var (stat, value) = SplitSubstat(line);
+					var (stat, value) = SplitSubstat(RepairPercent(line));
 
-					string name = line.Contains("%") ? stat + "%" : stat;
+					string name = RepairPercent(line).Contains("%") ? stat + "%" : stat;
 
 					substat.stat = GenshinProcesor.FindClosestStat(name, 80) ?? "";
 
@@ -656,27 +708,7 @@ namespace InventoryKamera
             return (substats, unactivated);
         }
 
-        private string ScanArtifactEquippedCharacter(Bitmap bm)
-		{
-			Bitmap n = imagePreprocessor.ConvertToGrayscale(bm);
-			imagePreprocessor.SetContrast(60.0, ref n);
-
-			string equippedCharacter = ocrService.AnalyzeText(n).ToLower();
-			n.Dispose();
-
-			if (equippedCharacter != "")
-			{
-				if (equippedCharacter.Contains("equipped") && equippedCharacter.Contains(":"))
-				{
-					equippedCharacter = Regex.Replace(equippedCharacter.Split(':')[1], @"[\W]", string.Empty);
-					equippedCharacter = GenshinProcesor.FindClosestCharacterName(equippedCharacter);
-
-					return equippedCharacter;
-				}
-			}
-			// artifact has no equipped character
-			return null;
-		}
+        private string ScanArtifactEquippedCharacter(Bitmap bm) => ReadOwner(bm, ocrService, imagePreprocessor);
 
 		private (string setName, PendingNameCorrection pending) ScanArtifactSetDeferred(Bitmap itemName)
         {

@@ -277,6 +277,12 @@ namespace InventoryKamera
             "Gadget", "Quest", "Precious Items", "Furnishings",
         };
 
+        private const int ScreenUpdateMs = 24;
+
+        protected bool cardStayedTheSame;
+
+        internal static bool NeedsSecondCapture(long captureMs) => captureMs < 15;
+
         internal Bitmap GetNextItemCard(ref byte[] previousSample)
         {
             int waitMs = ScanTiming.Current.CardPollMs;
@@ -284,42 +290,85 @@ namespace InventoryKamera
 
             for (int waits = 0; ; waits++)
             {
+                var sinceCapture = System.Diagnostics.Stopwatch.StartNew();
                 Bitmap card = GetItemCard();
                 byte[] sample = SampleCard(card);
 
                 if (!IsSameCard(previousSample, sample) || waits == maxWaits)
                 {
+                    if (waits < maxWaits && NeedsSecondCapture(sinceCapture.ElapsedMilliseconds))
+                    {
+                        card.Dispose();
+                        game.PreciseTimer.Wait(ScreenUpdateMs - (int)sinceCapture.ElapsedMilliseconds);
+                        card = GetItemCard();
+                        sample = SampleCard(card);
+                    }
                     if (waits > 0)
                         Logger.Debug("Item card matched the previous one; waited {0}ms ({1}).", waits * waitMs,
                             waits == maxWaits ? "unchanged" : "changed");
+                    cardStayedTheSame = waits == maxWaits;
                     previousSample = sample;
                     return card;
                 }
 
                 card.Dispose();
-                System.Threading.Thread.Sleep(waitMs);
+                game.PreciseTimer.Wait(waitMs);
             }
         }
 
         private static readonly Color LockedColor = Color.FromArgb(255, 70, 80, 100);
         private byte[] unlockedIcon;
 
-        internal static bool IsLocked(Bitmap icon, int sampleOffset) =>
-            GenshinProcesor.CompareColors(LockedColor, icon.GetPixel(sampleOffset, sampleOffset));
-
-        internal Bitmap WaitForLockIcon(Bitmap icon, int sampleOffset, Func<Bitmap, Bitmap> cropIcon) =>
-            WaitForLockIcon(icon, sampleOffset, ref unlockedIcon, () =>
+        internal static string ReadOwner(Bitmap image, IOcrService ocr, IImagePreprocessor preprocessor)
+        {
+            var reads = new List<string>();
+            foreach (var (scale, contrast) in new[] { (1, 60.0), (2, 60.0), (3, 60.0), (2, 0.0), (3, 0.0) })
             {
-                System.Threading.Thread.Sleep(30);
+                using (Bitmap scaled = GenshinProcesor.ScaleImage(image, scale))
+                {
+                    Bitmap gray = preprocessor.ConvertToGrayscale(scaled);
+                    preprocessor.SetContrast(contrast, ref gray);
+                    using (gray)
+                    {
+                        string text = ocr.AnalyzeText(gray).ToLower();
+                        string name = Regex.Replace(text.Substring(text.IndexOf(':') + 1), @"[\W]", string.Empty);
+                        if (!text.Contains(':')) name = name.Replace("equipped", string.Empty);
+
+                        string owner = GenshinProcesor.FindClosestCharacterName(name);
+                        if (!string.IsNullOrEmpty(owner)) return owner;
+                        reads.Add(name);
+                    }
+                }
+            }
+
+            string closest = reads.Select(read => GenshinProcesor.FindClosestCharacterName(read, 70)).FirstOrDefault(owner => !string.IsNullOrEmpty(owner));
+            Logger.Warn("Unclear owner name, read as \"{0}\". Using \"{1}\".", string.Join("\", \"", reads), closest);
+            Directory.CreateDirectory("./logging/owners");
+            image.Save($"./logging/owners/{Guid.NewGuid():N}.png");
+            return closest;
+        }
+
+        internal static string ReadEnlarged(Bitmap image, Func<Bitmap, string> read)
+        {
+            using (Bitmap enlarged = GenshinProcesor.ScaleImage(image, 2)) return read(enlarged);
+        }
+
+        internal static bool IsLocked(Bitmap icon, double samplePosition) =>
+            GenshinProcesor.CompareColors(LockedColor, icon.GetPixel((int)(icon.Width * samplePosition), (int)(icon.Width * samplePosition)));
+
+        internal Bitmap WaitForLockIcon(Bitmap icon, double samplePosition, Func<Bitmap, Bitmap> cropIcon) =>
+            WaitForLockIcon(icon, samplePosition, ref unlockedIcon, () =>
+            {
+                game.PreciseTimer.Wait(30);
                 using (Bitmap card = GetItemCard()) return cropIcon(card);
             });
 
-        internal static Bitmap WaitForLockIcon(Bitmap icon, int sampleOffset, ref byte[] unlockedIcon, Func<Bitmap> captureNext)
+        internal static Bitmap WaitForLockIcon(Bitmap icon, double samplePosition, ref byte[] unlockedIcon, Func<Bitmap> captureNext)
         {
             const int maxReads = 12;
 
             byte[] sample = SampleCard(icon);
-            if (IsLocked(icon, sampleOffset) || IsSameCard(unlockedIcon, sample, channelTolerance: 8)) return icon;
+            if (IsLocked(icon, samplePosition) || IsSameCard(unlockedIcon, sample, channelTolerance: 8)) return icon;
 
             int reads = 0;
             bool settled = false;
@@ -334,7 +383,7 @@ namespace InventoryKamera
                 icon = next;
                 sample = nextSample;
 
-                if (IsLocked(icon, sampleOffset)) settled = true;
+                if (IsLocked(icon, samplePosition)) settled = true;
                 else if (unchanged)
                 {
                     unlockedIcon = sample;
@@ -343,7 +392,7 @@ namespace InventoryKamera
             }
 
             Logger.Debug("Lock icon was still changing; read it {0} more time(s) (locked={1}, settled={2}).",
-                reads, IsLocked(icon, sampleOffset), settled);
+                reads, IsLocked(icon, samplePosition), settled);
             return icon;
         }
 
@@ -418,13 +467,13 @@ namespace InventoryKamera
             Navigation.SystemWait(Navigation.Speed.UI);
 
             controller.EnterControllerMode();
-            Thread.Sleep(ScaledControllerDelay(2000));
+            game.PreciseTimer.Wait(ScaledControllerDelay(2000));
             controller.OpenMenu();
-            Thread.Sleep(ScaledControllerDelay(2000));
+            game.PreciseTimer.Wait(ScaledControllerDelay(2000));
             controller.Move(GameController.MenuDirection.Down, 2, holdMs: ScaledControllerDelay(300), settleMs: ScaledControllerDelay(300));
-            Thread.Sleep(ScaledControllerDelay(600));
+            game.PreciseTimer.Wait(ScaledControllerDelay(600));
             controller.TapButton(Xbox360Button.B, holdMs: ScaledControllerDelay(300));
-            Thread.Sleep(Math.Max(3000, ScaledControllerDelay(2000)));
+            game.PreciseTimer.Wait(Math.Max(ScanTiming.Current.MenuWaitMs, ScaledControllerDelay(2000)));
         }
 
         /// <summary>
@@ -472,16 +521,16 @@ namespace InventoryKamera
 
         private int DetectCurrentTabIndexWithRetries(out string rawText)
         {
-            Thread.Sleep(ScaledControllerDelay(500));
+            game.PreciseTimer.Wait(ScaledControllerDelay(500));
 
-            const int maxDetectAttempts = 3;
+            int maxDetectAttempts = ScanTiming.Current.MenuWaitMs < 3000 ? 8 : 3;
             for (int attempt = 1; ; attempt++)
             {
                 int index = DetectCurrentTabIndex(out rawText);
                 if (index >= 0 || attempt == maxDetectAttempts) return index;
 
                 Logger.Warn("Tab detection attempt {0} failed (raw=\"{1}\") -- retrying.", attempt, rawText);
-                Thread.Sleep(ScaledControllerDelay(300));
+                game.PreciseTimer.Wait(ScaledControllerDelay(300));
             }
         }
 
@@ -559,9 +608,9 @@ namespace InventoryKamera
             for (int i = 0; i < steps; i++)
             {
                 controller.TapButton(shoulderButton, holdMs: ScaledControllerDelay(200));
-                Thread.Sleep(ScaledControllerDelay(800));
+                game.PreciseTimer.Wait(ScaledControllerDelay(800));
             }
-            Thread.Sleep(ScaledControllerDelay(1000));
+            game.PreciseTimer.Wait(ScaledControllerDelay(1000));
 
             return targetTab;
         }
@@ -575,11 +624,13 @@ namespace InventoryKamera
         /// floor guards against a degenerate near-zero hold if the underlying setting is ever
         /// extended below 0.5x.
         /// </summary>
+        internal static int MenuDelay(int baseMs, int minimumMs) => Math.Max(minimumMs, ScaledControllerDelay(baseMs));
+
         internal static int ScaledControllerDelay(int baseMs)
         {
             double delay = Navigation.GetDelay();
             if (delay < 1) delay *= delay;
-            return Math.Max(20, (int)(baseMs * delay));
+            return Math.Max(ScanTiming.Current.MinimumWaitMs, (int)(baseMs * delay));
         }
 
         internal void SaveInventoryBitmap(Bitmap image, string filename)

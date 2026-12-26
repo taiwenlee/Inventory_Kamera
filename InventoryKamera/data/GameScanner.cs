@@ -93,7 +93,7 @@ namespace InventoryKamera
 			// small machines don't oversubscribe; the scanner-speed setting further caps it down for
 			// the slower, lower-load profiles.
 			int baseWorkers = Math.Max(1, Environment.ProcessorCount - 1);
-			int userCap = scanSettings.ScannerDelay == 0 ? 3 : 2;
+			int userCap = scanSettings.ScanSpeed == 0 ? 6 : scanSettings.ScanSpeed <= 2 ? 3 : 2;
 			NumWorkers = Math.Min(baseWorkers, userCap);
 
 			Logger.Info("Kamera initialized");
@@ -192,6 +192,14 @@ namespace InventoryKamera
 							}
 
 							string currentTab = CancelRequested ? null : weaponScraper.DetectCurrentTab();
+							if (currentTab == null && !CancelRequested)
+							{
+								Logger.Warn("The inventory didn't open; going back to the game to try once more.");
+								controller.MashBack();
+								Navigation.SystemWait(Navigation.Speed.UI);
+								weaponScraper.EnterInventory(controller);
+								currentTab = CancelRequested ? null : weaponScraper.DetectCurrentTab();
+							}
 							if (currentTab == null && !CancelRequested) throw ScanStartException.MenuNotOpened("inventory");
 
 							if (scanSettings.ScanWeapons && !CancelRequested)

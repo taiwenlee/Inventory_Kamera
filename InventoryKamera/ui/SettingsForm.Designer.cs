@@ -175,7 +175,7 @@ namespace InventoryKamera.ui
             FastScannerDelay_Label.Name = "FastScannerDelay_Label";
             FastScannerDelay_Label.Size = new System.Drawing.Size(20, 9);
             FastScannerDelay_Label.TabIndex = 0;
-            FastScannerDelay_Label.Text = "Fast";
+            FastScannerDelay_Label.Text = "Fastest";
             //
             // MidScannerDelay_Label
             //
@@ -185,7 +185,7 @@ namespace InventoryKamera.ui
             MidScannerDelay_Label.Name = "MidScannerDelay_Label";
             MidScannerDelay_Label.Size = new System.Drawing.Size(29, 9);
             MidScannerDelay_Label.TabIndex = 1;
-            MidScannerDelay_Label.Text = "Slower";
+            MidScannerDelay_Label.Text = "";
             //
             // SlowScannerDelay_Label
             //
@@ -195,7 +195,7 @@ namespace InventoryKamera.ui
             SlowScannerDelay_Label.Name = "SlowScannerDelay_Label";
             SlowScannerDelay_Label.Size = new System.Drawing.Size(22, 9);
             SlowScannerDelay_Label.TabIndex = 2;
-            SlowScannerDelay_Label.Text = "Slow";
+            SlowScannerDelay_Label.Text = "Slowest";
             //
             // FileLocation_Label
             //
@@ -253,9 +253,9 @@ namespace InventoryKamera.ui
             //
             // ScannerDelay_TrackBar
             //
-            ScannerDelay_TrackBar.DataBindings.Add(new System.Windows.Forms.Binding("Value", global::InventoryKamera.Properties.Settings.Default, "ScannerDelay", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged, null, "N0"));
+            ScannerDelay_TrackBar.DataBindings.Add(new System.Windows.Forms.Binding("Value", global::InventoryKamera.Properties.Settings.Default, "ScanSpeed", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged, null, "N0"));
             ScannerDelay_TrackBar.Location = new System.Drawing.Point(6, 114);
-            ScannerDelay_TrackBar.Maximum = 2;
+            ScannerDelay_TrackBar.Maximum = 5;
             ScannerDelay_TrackBar.Name = "ScannerDelay_TrackBar";
             ScannerDelay_TrackBar.Size = new System.Drawing.Size(260, 45);
             ScannerDelay_TrackBar.TabIndex = 8;

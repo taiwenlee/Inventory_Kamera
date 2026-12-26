@@ -12,7 +12,7 @@ namespace InventoryKamera
         bool ScanCharacters { get; }
         bool ScanCharDevItems { get; }
         bool ScanMaterials { get; }
-        int ScannerDelay { get; }
+        int ScanSpeed { get; }
         decimal MinimumWeaponRarity { get; }
         decimal MinimumArtifactRarity { get; }
         decimal MinimumWeaponLevel { get; }

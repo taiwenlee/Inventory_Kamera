@@ -79,22 +79,28 @@ namespace InventoryKamera
             // Blocks efficiently until an engine is free, instead of busy-polling with Thread.Sleep.
             TesseractEngine e = engines.Take();
 
-            if (numbersOnly) e.SetVariable("tessedit_char_whitelist", "0123456789");
-            using (var pix = BitmapToPix(bitmap))
-            using (var page = e.Process(pix, pageMode))
+            try
             {
-                using (var iter = page.GetIterator())
+                if (numbersOnly) e.SetVariable("tessedit_char_whitelist", "0123456789");
+                using (var pix = BitmapToPix(bitmap))
+                using (var page = e.Process(pix, pageMode))
                 {
-                    iter.Begin();
-                    do
+                    using (var iter = page.GetIterator())
                     {
-                        text += iter.GetText(PageIteratorLevel.TextLine);
+                        iter.Begin();
+                        do
+                        {
+                            text += iter.GetText(PageIteratorLevel.TextLine);
+                        }
+                        while (iter.Next(PageIteratorLevel.TextLine));
                     }
-                    while (iter.Next(PageIteratorLevel.TextLine));
+                    confidence = page.GetMeanConfidence();
                 }
-                confidence = page.GetMeanConfidence();
             }
-            engines.Add(e);
+            finally
+            {
+                engines.Add(e);
+            }
 
             return (text, confidence);
         }

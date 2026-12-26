@@ -28,7 +28,7 @@ namespace InventoryKamera.game
             public bool ScanCharacters => inner.ScanCharacters;
             public bool ScanCharDevItems => inner.ScanCharDevItems;
             public bool ScanMaterials => inner.ScanMaterials;
-            public int ScannerDelay => inner.ScannerDelay;
+            public int ScanSpeed => inner.ScanSpeed;
             public decimal MinimumWeaponRarity => inner.MinimumWeaponRarity;
             public decimal MinimumArtifactRarity => inner.MinimumArtifactRarity;
             public decimal MinimumWeaponLevel => inner.MinimumWeaponLevel;

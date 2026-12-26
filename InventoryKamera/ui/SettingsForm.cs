@@ -19,11 +19,16 @@ namespace InventoryKamera.ui
             UiTheme.RoundCorners(FileSelectButton, 4);
             UiTheme.RoundCorners(CloseButton, 6);
 
+            ShowScanSpeed();
+            ScannerDelay_TrackBar.ValueChanged += (_, _) => ShowScanSpeed();
+
             LoadKeyBindingDisplays();
             DarkModeCheckBox.Checked = Properties.Settings.Default.DarkMode;
 
             UiTheme.ApplyTheme(this);
         }
+
+        private void ShowScanSpeed() => ScannerDelay_Label.Text = $"Scanner Delay: {ScanTiming.SpeedNames[ScannerDelay_TrackBar.Value]}";
 
         // Reflects the current key bindings (kept in Navigation, synced from settings at app start)
         // into the three capture textboxes, converting OEM keys to their printed glyph.

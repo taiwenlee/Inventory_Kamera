@@ -151,7 +151,9 @@ namespace InventoryKamera
 		private static double QuantityRowStep => (QuantityLastPreScrollRowY - QuantityRow0Y) / (RowsVisiblePreScroll - 1);
 		private static double QuantityPostScrollY => Navigation.IsNormal ? 0.7674 : 0.7900;
 		private static double QuantityWidth => Navigation.IsNormal ? 0.0510 : 0.0509;
-		private static double QuantityHeight => Navigation.IsNormal ? 0.0206 : 0.01615;
+		private static double QuantityHeight => QuantityHeightFor(Navigation.GetWidth(), Navigation.GetHeight());
+
+		internal static double QuantityHeightFor(int windowWidth, int windowHeight) => 0.0206 * 9 / 16 * windowWidth / windowHeight;
 
 		private const double quantityDriftPerScrollRowMaterials = 0.0015;
 		private const double quantityDriftPerScrollRowCharDevItems = 0.001;
@@ -267,7 +269,32 @@ namespace InventoryKamera
 		internal (int count, bool sure) ScanQuantityBitmap(Bitmap quantityBitmap)
 		{
 			using (Bitmap digits = GenshinProcesor.IsolateColors(quantityBitmap, 100, QuantityTextColor))
-				return PickQuantity(ReadQuantity(digits));
+			{
+				using (Bitmap cleared = (Bitmap)digits.Clone())
+				{
+					ClearMarksTouchingEdge(cleared);
+					var result = PickQuantity(ReadQuantity(cleared).Concat(ReadFramedQuantity(quantityBitmap)));
+					return result.count > 0 ? result : (PickQuantity(ReadQuantity(digits)).count, false);
+				}
+			}
+		}
+
+		internal static void ClearMarksTouchingEdge(Bitmap digits)
+		{
+			var pending = new Stack<Point>();
+			for (int x = 0; x < digits.Width; x++) { pending.Push(new Point(x, 0)); pending.Push(new Point(x, digits.Height - 1)); }
+			for (int y = 0; y < digits.Height; y++) { pending.Push(new Point(0, y)); pending.Push(new Point(digits.Width - 1, y)); }
+
+			while (pending.Count > 0)
+			{
+				Point p = pending.Pop();
+				if (p.X < 0 || p.Y < 0 || p.X >= digits.Width || p.Y >= digits.Height || digits.GetPixel(p.X, p.Y).R >= 250) continue;
+
+				digits.SetPixel(p.X, p.Y, Color.White);
+				for (int dx = -1; dx <= 1; dx++)
+					for (int dy = -1; dy <= 1; dy++)
+						pending.Push(new Point(p.X + dx, p.Y + dy));
+			}
 		}
 
 		private IEnumerable<string> ReadQuantity(Bitmap digits)
@@ -281,6 +308,61 @@ namespace InventoryKamera
 					yield return text;
 				}
 			}
+
+		}
+
+		private IEnumerable<string> ReadFramedQuantity(Bitmap quantityBitmap)
+		{
+			using (Bitmap digits = GenshinProcesor.IsolateColors(quantityBitmap, 150, QuantityTextColor))
+			{
+				ClearMarksTouchingEdge(digits);
+				Rectangle ink = FindInk(digits);
+				if (ink.IsEmpty) yield break;
+				ink.Inflate(1, 1);
+				ink.Intersect(new Rectangle(0, 0, digits.Width, digits.Height));
+
+				foreach (int height in new[] { 20, 32, 40, 26, 60 })
+				{
+					using (Bitmap framed = FrameDigits(digits, ink, height))
+					{
+						string text = ocrService.AnalyzeText(framed, Tesseract.PageSegMode.SingleLine).Trim();
+						Logger.Debug("Material quantity OCR: raw=\"{0}\" digit height={1}", text, height);
+						yield return text;
+					}
+				}
+			}
+		}
+
+		internal static Rectangle FindInk(Bitmap digits)
+		{
+			int left = digits.Width, top = digits.Height, right = -1, bottom = -1;
+			for (int y = 0; y < digits.Height; y++)
+			{
+				for (int x = 0; x < digits.Width; x++)
+				{
+					if (digits.GetPixel(x, y).R >= 128) continue;
+					left = Math.Min(left, x);
+					right = Math.Max(right, x);
+					top = Math.Min(top, y);
+					bottom = Math.Max(bottom, y);
+				}
+			}
+			return right < 0 ? Rectangle.Empty : Rectangle.FromLTRB(left, top, right + 1, bottom + 1);
+		}
+
+		private static Bitmap FrameDigits(Bitmap digits, Rectangle ink, int height)
+		{
+			const int margin = 20;
+			int width = Math.Max(1, ink.Width * height / ink.Height);
+			var framed = new Bitmap(width + margin * 2, height + margin * 2, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+			using (Graphics graphics = Graphics.FromImage(framed))
+			using (Bitmap cut = digits.Clone(ink, digits.PixelFormat))
+			using (Bitmap enlarged = GenshinProcesor.ResizeImage(cut, width, height))
+			{
+				graphics.Clear(Color.White);
+				graphics.DrawImage(enlarged, new Rectangle(margin, margin, width, height));
+			}
+			return framed;
 		}
 
 		internal static (int count, bool sure) PickQuantity(IEnumerable<string> reads)
@@ -364,7 +446,15 @@ namespace InventoryKamera
 				using (Bitmap nameBitmap = GetItemNameBitmap(card))
 				{
 					if (column == 0)
+					{
+						const int maxLooks = 6;
 						(rowQuantityTop, rowQuantityFound) = DetectRowQuantityBand(globalRow);
+						for (int look = 1; look < maxLooks && !rowQuantityFound; look++)
+						{
+							game.PreciseTimer.Wait(25);
+							(rowQuantityTop, rowQuantityFound) = DetectRowQuantityBand(globalRow);
+						}
+					}
 
 					using Bitmap earlyQuantity = timing.MoveWhileReading
 						? Navigation.CaptureRegion(GetQuantityRegion(rowQuantityTop, QuantityHeight, column))
@@ -372,6 +462,7 @@ namespace InventoryKamera
 					if (timing.MoveWhileReading) move = System.Threading.Tasks.Task.Run(MoveToNext);
 
 					string name = ScanMaterialName(nameBitmap);
+					if (string.IsNullOrEmpty(name)) name = ReadEnlarged(nameBitmap, ScanMaterialName);
 					Material material = new Material(name, 0);
 
 					if (string.IsNullOrEmpty(name))

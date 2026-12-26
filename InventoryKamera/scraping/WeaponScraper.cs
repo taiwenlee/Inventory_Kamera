@@ -32,7 +32,7 @@ namespace InventoryKamera
         /// <see cref="InventoryScraper.GetItemCard"/>'s mouse-hover-popup region. Same filtering/queue
         /// dispatch as the mouse path so both feed the identical worker/cataloguing pipeline.
         /// </summary>
-        private void QueueScan(Bitmap card, int id)
+        private void QueueScan(Bitmap card, int id, Action beginMove = null)
         {
             Bitmap name = GetItemNameBitmap(card);
             Bitmap level = GetLevelBitmap(card);
@@ -51,6 +51,12 @@ namespace InventoryKamera
             };
 
             bool a = false;
+
+            if (beginMove != null)
+            {
+                weaponImages[3] = locked = WaitForLockIcon(locked, LockSamplePosition, GetLockedBitmap);
+                beginMove();
+            }
 
             bool belowRarity = GetQuality(name) < scanSettings.MinimumWeaponRarity;
             bool belowLevel = ScanLevel(level, ref a) < scanSettings.MinimumWeaponLevel;
@@ -79,7 +85,7 @@ namespace InventoryKamera
                 return;
             }
 
-            weaponImages[3] = WaitForLockIcon(locked, 5, GetLockedBitmap);
+            if (beginMove == null) weaponImages[3] = WaitForLockIcon(locked, LockSamplePosition, GetLockedBitmap);
 
             Logger.Info("Weapon scan #{0}: queued for cataloguing.", id);
             GameScanner.workerChannel.Writer.TryWrite(new OCRImageCollection(weaponImages, "weapon", id));
@@ -168,34 +174,34 @@ namespace InventoryKamera
         /// which case callers must not assume the weapon grid is sorted.</returns>
         private bool SetSortMode(GameController controller, string targetMode)
         {
-            string currentMode = DetectCurrentSortMode();
-            if (currentMode == targetMode)
+            const int maxTries = 3;
+            for (int tries = 0; ; tries++)
             {
-                Logger.Info("Controller weapon sort: already \"{0}\", no change needed.", currentMode);
-                return true;
+                string currentMode = DetectCurrentSortMode();
+                if (currentMode == targetMode)
+                {
+                    Logger.Info("Controller weapon sort is \"{0}\" after {1} change(s).", currentMode, tries);
+                    return true;
+                }
+
+                int currentIndex = Array.IndexOf(SortModeNames, currentMode);
+                if (currentIndex < 0 || tries == maxTries || GameScanner.CancelRequested)
+                {
+                    Logger.Warn("Could not set the weapon sort mode to {0} (it reads \"{1}\").", targetMode, currentMode);
+                    return false;
+                }
+
+                int targetIndex = Array.IndexOf(SortModeNames, targetMode);
+                controller.TapButton(Xbox360Button.Down, holdMs: MenuDelay(80, 80));
+                game.PreciseTimer.Wait(MenuDelay(300, 250));
+
+                var direction = targetIndex > currentIndex ? GameController.MenuDirection.Down : GameController.MenuDirection.Up;
+                controller.Move(direction, Math.Abs(targetIndex - currentIndex));
+                game.PreciseTimer.Wait(MenuDelay(100, 100));
+
+                controller.TapButton(Xbox360Button.B, holdMs: MenuDelay(80, 80));
+                game.PreciseTimer.Wait(MenuDelay(300, 350));
             }
-
-            int currentIndex = Array.IndexOf(SortModeNames, currentMode);
-            int targetIndex = Array.IndexOf(SortModeNames, targetMode);
-            if (currentIndex < 0)
-            {
-                Logger.Warn("Could not confidently detect current weapon sort mode -- skipping sort selection.");
-                return false;
-            }
-
-            controller.TapButton(Xbox360Button.Down, holdMs: ScaledControllerDelay(80));
-            Thread.Sleep(ScaledControllerDelay(300));
-
-            int steps = Math.Abs(targetIndex - currentIndex);
-            var direction = targetIndex > currentIndex ? GameController.MenuDirection.Down : GameController.MenuDirection.Up;
-            controller.Move(direction, steps);
-            Thread.Sleep(ScaledControllerDelay(100));
-
-            controller.TapButton(Xbox360Button.B, holdMs: ScaledControllerDelay(80));
-            Thread.Sleep(ScaledControllerDelay(300));
-
-            Logger.Info("Controller weapon sort: {0} -> {1} ({2} steps {3})", currentMode, targetMode, steps, direction);
-            return true;
         }
 
         /// <returns>The tab actually active once this method returns ("Weapons" on a normal run, or
@@ -217,6 +223,10 @@ namespace InventoryKamera
             int weaponCount = count == 0 ? ScanItemCount() : count;
             progressReporter.SetWeapon_Max(weaponCount);
 
+            ScanTiming timing = ScanTiming.Current;
+            void MoveToNext() => controller.MoveStep(GameController.MenuDirection.Right,
+                holdMs: ScaledControllerDelay(timing.WeaponHold), settleMs: ScaledControllerDelay(timing.WeaponSettle));
+
             byte[] previousCard = null;
             int scanned = 0;
 
@@ -229,13 +239,15 @@ namespace InventoryKamera
                 // channel for async cataloguing/disposal, matching QueueScan's mouse-path pattern.
                 // Disposing it here would race the worker thread.
                 Bitmap card = GetNextItemCard(ref previousCard);
-                QueueScan(card, scanned);
+                System.Threading.Tasks.Task move = null;
+                bool isLast = scanned + 1 >= weaponCount;
+                QueueScan(card, scanned, timing.MoveWhileReading && !isLast ? () => move = System.Threading.Tasks.Task.Run(MoveToNext) : null);
                 scanned++;
 
-                if (scanned >= weaponCount) break;
+                if (isLast) break;
 
-                controller.MoveStep(GameController.MenuDirection.Right,
-                    holdMs: ScaledControllerDelay(80), settleMs: ScaledControllerDelay(100));
+                if (move != null) move.GetAwaiter().GetResult();
+                else MoveToNext();
             }
 
             Logger.Info("Controller weapon scan finished: {0} of {1} scanned (cancelled={2}, stopped={3})",
@@ -270,6 +282,8 @@ namespace InventoryKamera
                     width: (int)(card.Width * 0.0691),
                     height: (int)(card.Height * 0.0324)));
         }
+
+        private const double LockSamplePosition = 0.13;
 
         Bitmap GetLockedBitmap(Bitmap card)
         {
@@ -306,7 +320,7 @@ namespace InventoryKamera
 				bool b_equipped = GenshinProcesor.CompareColors(equippedColor, equippedStatus);
 
 				// Check for lock color
-				locked = IsLocked(bm[w_lock], 5);
+				locked = IsLocked(bm[w_lock], LockSamplePosition);
 
 				List<Task> tasks = new List<Task>();
 
@@ -316,7 +330,6 @@ namespace InventoryKamera
 				});
 				var taskLevel = Task.Run(() => level = ScanLevel(bm[w_level], ref ascended));
 				var taskRefinement = Task.Run(() => refinementLevel = ScanRefinement(bm[w_refinement]));
-				var taskEquipped = Task.Run(() => equippedCharacter = ScanEquippedCharacter(bm[w_equippedCharacter]));
 
 				tasks.Add(taskName);
 				tasks.Add(taskLevel);
@@ -324,6 +337,7 @@ namespace InventoryKamera
 
 				if (b_equipped)
 				{
+					var taskEquipped = Task.Run(() => equippedCharacter = ScanEquippedCharacter(bm[w_equippedCharacter]));
 					tasks.Add(taskEquipped);
 				}
 
@@ -427,30 +441,7 @@ namespace InventoryKamera
 			return -1;
 		}
 
-		public string ScanEquippedCharacter(Bitmap bm)
-		{
-			Bitmap n = imagePreprocessor.ConvertToGrayscale(bm);
-			imagePreprocessor.SetContrast(60.0, ref n);
-
-			string extractedString = ocrService.AnalyzeText(n);
-			n.Dispose();
-
-			if (extractedString != "")
-			{
-				var regexItem = new Regex("Equipped:");
-				if (regexItem.IsMatch(extractedString))
-				{
-					var name = extractedString.Split(':')[1];
-
-					name = Regex.Replace(name, @"[\W]", string.Empty).ToLower();
-					name = GenshinProcesor.FindClosestCharacterName(name);
-
-					return name;
-				}
-			}
-			// artifact has no equipped character
-			return null;
-		}
+		public string ScanEquippedCharacter(Bitmap bm) => ReadOwner(bm, ocrService, imagePreprocessor);
 
 		#endregion Task Methods
 	}

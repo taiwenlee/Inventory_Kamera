@@ -124,7 +124,7 @@ namespace InventoryKamera
 
             HashSet<string> keys = new HashSet<string>(targets.Keys);
 
-            if (keys.Where(key => key.Contains(source)).Count() == 1) return (string)targets[keys.First(key => key.Contains(source))]["GOOD"];
+            if (source.Length >= 4 && keys.Where(key => key.Contains(source)).Count() == 1) return (string)targets[keys.First(key => key.Contains(source))]["GOOD"];
 
             source = FindClosestInList(source, keys, minConfidence);
 

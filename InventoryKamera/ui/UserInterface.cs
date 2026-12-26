@@ -116,9 +116,7 @@ namespace InventoryKamera
 				SetCharacter_Constellation(level);
 				return;
 			}
-			// Reuse the character-level PictureBox to show the activated-constellation capture:
-			// constellations are scanned in a later phase than level, so the two never contend for it.
-			UpdateElements(bm, $"Constellation: {level}", cLevel_PictureBox, character_TextBox);
+			UpdateElements(bm, $"Constellation: {level}", cTalent_PictureBoxes[0], character_TextBox);
 		}
 
 		public static void SetCharacter_Talent(Bitmap bm, string text, int i)

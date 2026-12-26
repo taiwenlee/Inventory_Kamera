@@ -34,7 +34,7 @@ namespace InventoryKamera.game
                 // Windows/the game need a moment to actually enumerate the new virtual device after
                 // Connect() returns -- sending input immediately risks the very first inputs being
                 // dropped before Genshin has picked the controller up at all.
-                Thread.Sleep(500);
+                PreciseTimer.Wait(500);
             }
             catch (VigemBusNotFoundException)
             {
@@ -62,9 +62,9 @@ namespace InventoryKamera.game
         {
             RequireAvailable();
             controller.SetAxisValue(Xbox360Axis.LeftThumbX, short.MaxValue / 2);
-            Thread.Sleep(150);
+            PreciseTimer.Wait(150);
             controller.SetAxisValue(Xbox360Axis.LeftThumbX, 0);
-            Thread.Sleep(150);
+            PreciseTimer.Wait(150);
             TapButton(Xbox360Button.A);
         }
 
@@ -96,10 +96,10 @@ namespace InventoryKamera.game
                     controller.SetAxisValue(Xbox360Axis.LeftThumbX, short.MaxValue);
                     break;
             }
-            Thread.Sleep(holdMs);
+            PreciseTimer.Wait(holdMs);
             controller.SetAxisValue(Xbox360Axis.LeftThumbX, 0);
             controller.SetAxisValue(Xbox360Axis.LeftThumbY, 0);
-            Thread.Sleep(settleMs);
+            PreciseTimer.Wait(settleMs);
         }
 
         /// <summary>
@@ -122,7 +122,7 @@ namespace InventoryKamera.game
         {
             RequireAvailable();
             controller.SetButtonState(button, true);
-            Thread.Sleep(holdMs);
+            PreciseTimer.Wait(holdMs);
             controller.SetButtonState(button, false);
         }
 
@@ -140,7 +140,7 @@ namespace InventoryKamera.game
             for (int i = 0; i < times; i++)
             {
                 TapButton(Xbox360Button.A);
-                Thread.Sleep(delayMs);
+                PreciseTimer.Wait(delayMs);
             }
         }
 
@@ -158,7 +158,7 @@ namespace InventoryKamera.game
             if (!IsAvailable) return;
             MashBack();
             inputSimulator.Mouse.MoveMouseBy(1, 0);
-            Thread.Sleep(50);
+            PreciseTimer.Wait(50);
             inputSimulator.Mouse.MoveMouseBy(-1, 0);
         }
 
@@ -171,7 +171,7 @@ namespace InventoryKamera.game
         {
             if (!IsAvailable) return;
             ExitControllerMode();
-            Thread.Sleep(100);
+            PreciseTimer.Wait(100);
             controller.Disconnect();
             client.Dispose();
         }

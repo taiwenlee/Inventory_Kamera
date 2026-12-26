@@ -34,6 +34,35 @@ namespace InventoryKamera.Tests
         }
 
         [Fact]
+        public void ClearMarksTouchingEdge_KeepsOnlyMarksInside()
+        {
+            using (var digits = new System.Drawing.Bitmap(40, 20))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(digits))
+                {
+                    g.Clear(System.Drawing.Color.White);
+                    g.FillRectangle(System.Drawing.Brushes.Black, 0, 14, 5, 6);
+                    g.FillRectangle(System.Drawing.Brushes.Black, 15, 5, 6, 10);
+                }
+
+                MaterialScraper.ClearMarksTouchingEdge(digits);
+
+                Assert.Equal(255, digits.GetPixel(2, 17).R);
+                Assert.Equal(0, digits.GetPixel(18, 10).R);
+            }
+        }
+
+        [Theory]
+        [InlineData(3840, 2160, 44)]
+        [InlineData(3840, 2400, 44)]
+        [InlineData(1920, 1080, 22)]
+        [InlineData(1920, 1200, 22)]
+        public void QuantityHeight_FollowsTheWindowWidth(int width, int height, int pixels)
+        {
+            Assert.Equal(pixels, (int)(MaterialScraper.QuantityHeightFor(width, height) * height));
+        }
+
+        [Fact]
         public void FindQuantityBand_IgnoresACutOffBand()
         {
             Assert.Equal(200, MaterialScraper.FindQuantityBand(Rows(300, (0, 22), (110, 8), (200, 45)), expectedTop: 100, bandHeight: 44));

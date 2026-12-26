@@ -18,7 +18,7 @@ namespace InventoryKamera
         public bool ScanCharacters => Properties.Settings.Default.ScanCharacters;
         public bool ScanCharDevItems => Properties.Settings.Default.ScanCharDevItems;
         public bool ScanMaterials => Properties.Settings.Default.ScanMaterials;
-        public int ScannerDelay => Properties.Settings.Default.ScannerDelay;
+        public int ScanSpeed => Properties.Settings.Default.ScanSpeed;
         public decimal MinimumWeaponRarity => Properties.Settings.Default.MinimumWeaponRarity;
         public decimal MinimumArtifactRarity => Properties.Settings.Default.MinimumArtifactRarity;
         public decimal MinimumWeaponLevel => Properties.Settings.Default.MinimumWeaponLevel;
