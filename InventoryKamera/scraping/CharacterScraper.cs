@@ -129,6 +129,7 @@ namespace InventoryKamera
 				EnterCharacterMenu(controller);
 			}
 
+			var stopwatch = Stopwatch.StartNew();
 			string firstName = null;
 			var scanned = new HashSet<string>();
 
@@ -345,6 +346,7 @@ namespace InventoryKamera
 			skipped = ScanRosterForward(controller, characterList, gapsBeforeEach, null, ScanTalent);
 			foreach (int i in RetrySkipped(controller, characterList, positions, lap, startIndex: count - 1, returnToFirst: false, skipped, ScanTalent))
 				progressReporter.AddError($"Could not read {characterList[i].NameGOOD}'s talents. They were recorded as 0.");
+			ScanTiming.LastSeconds = stopwatch.Elapsed.TotalSeconds;
 
 			ApplyTartagliaFix(Characters);
 			ApplySkirkFix(Characters);
@@ -931,8 +933,8 @@ namespace InventoryKamera
 
 			int constellation;
 
-			controller.TapButton(Xbox360Button.B, InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600));
+			controller.TapButton(Xbox360Button.B, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
+			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationOpen));
 
 			Bitmap constellationShot = null;
 			for (constellation = 0; constellation < 6; constellation++)
@@ -940,7 +942,7 @@ namespace InventoryKamera
 				if (constellation > 0)
 				{
 					controller.MoveStep(GameController.MenuDirection.Down,
-						holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(400));
+						holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationStep));
 				}
 
 				LogCharacterScreenshot(character.NameGOOD, $"constellations/constellation_{constellation + 1}", activatedRegion);
@@ -959,8 +961,8 @@ namespace InventoryKamera
 				if (!activated) break;
 			}
 
-			controller.TapButton(Xbox360Button.A, InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(250));
+			controller.TapButton(Xbox360Button.A, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
+			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationClose));
 
 			progressReporter.SetCharacter_Constellation(constellationShot, constellation);
 			constellationShot?.Dispose();
@@ -969,7 +971,7 @@ namespace InventoryKamera
 
 		private bool ReadConstellationActivated(Rectangle activatedRegion)
 		{
-			const int attempts = 4;
+			int attempts = ScanTiming.Current.ConstellationReads;
 			for (int readAttempt = 1; readAttempt <= attempts; readAttempt++)
 			{
 				if (readAttempt > 1) Navigation.SystemWait(200f);
@@ -1018,11 +1020,11 @@ namespace InventoryKamera
 				Right:  (int)( 0.2241 * Navigation.GetWidth() ),
 				Bottom: (int)( 0.8777 * Navigation.GetHeight() ));
 
-			controller.TapButton(Xbox360Button.B, InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(600));
+			controller.TapButton(Xbox360Button.B, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
+			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationOpen));
 
 			controller.MoveStep(GameController.MenuDirection.Up,
-				holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(400));
+				holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationStep));
 
 			Bitmap constellationShot = null;
 			int constellation = 0;
@@ -1049,12 +1051,12 @@ namespace InventoryKamera
 				if (node > 0)
 				{
 					controller.MoveStep(GameController.MenuDirection.Up,
-						holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(400));
+						holdMs: InventoryScraper.ScaledControllerDelay(100), settleMs: InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationStep));
 				}
 			}
 
-			controller.TapButton(Xbox360Button.A, InventoryScraper.ScaledControllerDelay(300));
-			Thread.Sleep(InventoryScraper.ScaledControllerDelay(250));
+			controller.TapButton(Xbox360Button.A, InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationHold));
+			Thread.Sleep(InventoryScraper.ScaledControllerDelay(ScanTiming.Current.ConstellationClose));
 
 			progressReporter.SetCharacter_Constellation(constellationShot, constellation);
 			constellationShot?.Dispose();

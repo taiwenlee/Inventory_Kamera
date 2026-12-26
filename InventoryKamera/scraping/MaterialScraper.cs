@@ -340,6 +340,13 @@ namespace InventoryKamera
 			double rowQuantityTop = ExpectedRowQuantityTop(0);
 			bool rowQuantityFound = false;
 
+			ScanTiming timing = ScanTiming.Current;
+			void MoveToNext() => controller.MoveStep(GameController.MenuDirection.Right,
+				holdMs: ScaledControllerDelay(timing.MaterialHold), settleMs: ScaledControllerDelay(timing.MaterialSettle));
+
+			System.Threading.Tasks.Task move = null;
+			var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
 			while (!GameScanner.CancelRequested && !StopScanning)
 			{
 				progressReporter.WaitIfCorrectionPending();
@@ -358,6 +365,11 @@ namespace InventoryKamera
 				{
 					if (column == 0)
 						(rowQuantityTop, rowQuantityFound) = DetectRowQuantityBand(globalRow);
+
+					using Bitmap earlyQuantity = timing.MoveWhileReading
+						? Navigation.CaptureRegion(GetQuantityRegion(rowQuantityTop, QuantityHeight, column))
+						: null;
+					if (timing.MoveWhileReading) move = System.Threading.Tasks.Task.Run(MoveToNext);
 
 					string name = ScanMaterialName(nameBitmap);
 					Material material = new Material(name, 0);
@@ -385,7 +397,7 @@ namespace InventoryKamera
 
 					if (!string.IsNullOrEmpty(name))
 					{
-						using (Bitmap quantity = Navigation.CaptureRegion(GetQuantityRegion(rowQuantityTop, QuantityHeight, column)))
+						using (Bitmap quantity = earlyQuantity ?? Navigation.CaptureRegion(GetQuantityRegion(rowQuantityTop, QuantityHeight, column)))
 						{
 							(int count, bool sure) = ScanQuantityBitmap(quantity);
 							sure &= rowQuantityFound;
@@ -411,8 +423,9 @@ namespace InventoryKamera
 					}
 				}
 
-				controller.MoveStep(GameController.MenuDirection.Right,
-					holdMs: ScaledControllerDelay(80), settleMs: ScaledControllerDelay(100));
+				if (move != null) move.GetAwaiter().GetResult();
+				else MoveToNext();
+				move = null;
 
 				column++;
 				if (column >= itemsPerRow)
@@ -421,6 +434,9 @@ namespace InventoryKamera
 					globalRow++;
 				}
 			}
+
+			move?.GetAwaiter().GetResult();
+			ScanTiming.LastSeconds = stopwatch.Elapsed.TotalSeconds;
 
 			Logger.Info("Controller {0} scan finished: {1} scanned (cancelled={2}, stopped={3})",
 				inventoryPage, scanned, GameScanner.CancelRequested, StopScanning);

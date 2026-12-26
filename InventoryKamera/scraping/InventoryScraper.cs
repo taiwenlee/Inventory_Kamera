@@ -279,8 +279,8 @@ namespace InventoryKamera
 
         internal Bitmap GetNextItemCard(ref byte[] previousSample)
         {
-            const int maxWaits = 5;
-            const int waitMs = 50;
+            int waitMs = ScanTiming.Current.CardPollMs;
+            int maxWaits = 250 / waitMs;
 
             for (int waits = 0; ; waits++)
             {

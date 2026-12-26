@@ -89,6 +89,8 @@ namespace InventoryKamera
             UiTheme.RoundCorners(button1, 6);
             UiTheme.ApplyTheme(this);
 
+            menuStrip1.Items.Add("Speed test", null, SpeedTestMenuItem_Click);
+
             // DebugMenuItem is defined in the designer but left out of the always-on menu bar; only
             // Debug builds insert it (after the Options menu).
 #if DEBUG
@@ -510,8 +512,20 @@ namespace InventoryKamera
             return true;
         }
 
+        private bool speedTestRequested;
+
+        private void SpeedTestMenuItem_Click(object sender, EventArgs e)
+        {
+            if (running || MessageBox.Show(this, game.SpeedTest.Introduction, "Speed Test", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+            speedTestRequested = true;
+            StartButton_Clicked(sender, e);
+        }
+
         private void StartButton_Clicked(object sender, EventArgs e)
         {
+            bool isSpeedTest = speedTestRequested;
+            speedTestRequested = false;
+
             if (!PreflightChecksPass()) return;
 
             GC.Collect();
@@ -584,6 +598,19 @@ namespace InventoryKamera
                         // Add navigation delay
                         Navigation.SetDelay(ScannerDelayValue(Properties.Settings.Default.ScannerDelay));
 
+
+                        if (isSpeedTest)
+                        {
+                            string summary = game.SpeedTest.Run(scanViewModel);
+                            ResetUI();
+                            scanViewModel.SetProgramStatus("Speed test finished");
+                            Invoke((System.Windows.Forms.MethodInvoker)delegate
+                            {
+                                Activate();
+                                MessageBox.Show(this, summary, "Speed Test", MessageBoxButtons.OK);
+                            });
+                            return;
+                        }
 
                         // The Data object of json object
                         data.GatherData();
@@ -955,4 +982,4 @@ namespace InventoryKamera
 
         }
     }
-}
+}

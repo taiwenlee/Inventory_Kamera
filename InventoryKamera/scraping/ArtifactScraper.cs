@@ -249,7 +249,7 @@ namespace InventoryKamera
         /// via the mouse-hover-popup region. Same field set, index order, filtering, and queue
         /// dispatch as the mouse path so both feed the identical worker/cataloguing pipeline.
         /// </summary>
-        private void QueueScan(Bitmap card, int id)
+        private void QueueScan(Bitmap card, int id, Action beginMove = null)
         {
             Bitmap name = GetItemNameBitmap(card);
             Bitmap gearSlot = GetGearSlotBitmap(card);
@@ -276,6 +276,12 @@ namespace InventoryKamera
             };
 
             bool belowRarity = GetRarity(name) < scanSettings.MinimumArtifactRarity;
+            if (beginMove != null)
+            {
+                if (!belowRarity)
+                    artifactImages[6] = WaitForLockIcon(locked, 10, nextCard => GetLockedBitmap(nextCard, sanctified));
+                beginMove();
+            }
             bool belowLevel = ScanArtifactLevel(level) < scanSettings.MinimumArtifactLevel;
 
             // Never sets StopScanning here -- unlike WeaponScraper's controller path, artifact
@@ -299,7 +305,8 @@ namespace InventoryKamera
                 return;
             }
 
-            artifactImages[6] = WaitForLockIcon(locked, 10, nextCard => GetLockedBitmap(nextCard, sanctified));
+            if (beginMove == null)
+                artifactImages[6] = WaitForLockIcon(locked, 10, nextCard => GetLockedBitmap(nextCard, sanctified));
 
             Logger.Info("Artifact scan #{0}: queued for cataloguing (sanctified={1}).", id, sanctified);
             GameScanner.workerChannel.Writer.TryWrite(new OCRImageCollection(artifactImages, "artifact", id));
@@ -334,8 +341,15 @@ namespace InventoryKamera
                 artifactCount = SortByObtained * artifactsPerRow;
             }
 
+            ScanTiming timing = ScanTiming.Current;
+            if (timing.ArtifactLimit > 0) artifactCount = Math.Min(artifactCount, timing.ArtifactLimit);
+
             progressReporter.SetArtifact_Max(artifactCount);
 
+            void MoveToNext() => controller.MoveStep(GameController.MenuDirection.Right,
+                holdMs: ScaledControllerDelay(timing.ArtifactHold), settleMs: ScaledControllerDelay(timing.ArtifactSettle));
+
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             byte[] previousCard = null;
             int scanned = 0;
 
@@ -348,14 +362,17 @@ namespace InventoryKamera
                 // into the worker channel for async cataloguing/disposal, matching QueueScan's
                 // mouse-path pattern. Disposing it here would race the worker thread.
                 Bitmap card = GetNextItemCard(ref previousCard);
-                QueueScan(card, scanned);
+                Task move = null;
+                bool isLast = scanned + 1 >= artifactCount;
+                QueueScan(card, scanned, timing.MoveWhileReading && !isLast ? () => move = Task.Run(MoveToNext) : null);
                 scanned++;
 
-                if (scanned >= artifactCount) break;
+                if (isLast) break;
 
-                controller.MoveStep(GameController.MenuDirection.Right,
-                    holdMs: ScaledControllerDelay(100), settleMs: ScaledControllerDelay(150));
+                if (move != null) move.GetAwaiter().GetResult();
+                else MoveToNext();
             }
+            ScanTiming.LastSeconds = stopwatch.Elapsed.TotalSeconds;
 
             Logger.Info("Controller artifact scan finished: {0} of {1} scanned (cancelled={2}, stopped={3})",
                 scanned, artifactCount, GameScanner.CancelRequested, StopScanning);

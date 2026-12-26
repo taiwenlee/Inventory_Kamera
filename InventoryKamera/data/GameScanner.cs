@@ -69,7 +69,7 @@ namespace InventoryKamera
 		/// needs to outlive any single <see cref="GameScanner"/> instance (MainForm recreates one
 		/// per scan) so its subscribers don't have to re-subscribe every time.
 		/// </param>
-		internal GameScanner(IScanProgressReporter progressReporter)
+		internal GameScanner(IScanProgressReporter progressReporter, IScanSettings settings = null)
 		{
 			Characters = new List<Character>();
 			Inventory = new Inventory();
@@ -81,7 +81,7 @@ namespace InventoryKamera
 
 			ocrService = new OcrService();
 			imagePreprocessor = new ImageProcessor();
-			scanSettings = new ScanSettings();
+			scanSettings = settings ?? new ScanSettings();
 			this.progressReporter = progressReporter;
 
 			weaponScraper = new WeaponScraper(ocrService, imagePreprocessor, scanSettings, progressReporter);
@@ -131,6 +131,7 @@ namespace InventoryKamera
 			CancelRequested = false;
 
 			ResetLogging();
+			Logger.Info("Scan timing: {0}", ScanTiming.Current);
 
 			GenshinProcesor.ReloadData();
 
