@@ -1,6 +1,6 @@
 # Inventory Kamera — Claude Code entry point
 
-WinForms **.NET 8** desktop app (`net8.0-windows7.0`) that scans a Genshin Impact inventory via
+WinForms **.NET 10** desktop app (`net10.0-windows7.0`) that scans a Genshin Impact inventory via
 Win32 screen capture + Tesseract OCR and exports GOOD-format JSON. Windows-only by design
 (screen capture + input injection). Solo project: the user develops and live-tests; you assist.
 

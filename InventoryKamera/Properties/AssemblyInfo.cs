@@ -11,7 +11,7 @@ using System.Runtime.Versioning;
 // the SDK's usual auto-generated [assembly: SupportedOSPlatform] for a "windows"-suffixed TFM never
 // gets emitted. Without it, the CA1416 platform-compatibility analyzer has no assembly-wide baseline
 // to check WinForms/GDI+ call sites against, so it warns on nearly every one of them even though this
-// app has always been Windows-only. Declaring it here matches what TargetFramework net8.0-windows7.0
+// app has always been Windows-only. Declaring it here matches what TargetFramework net10.0-windows7.0
 // would have generated automatically.
 [assembly: SupportedOSPlatform("windows7.0")]
 

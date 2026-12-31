@@ -19,7 +19,7 @@ every `{BRACE}`, delete lines marked `(opt)` if unused. Never delegate free-form
 
 ```
 CONSTRAINTS (non-negotiable):
-- Repo: D:\Github\Inventory_Kamera, branch {branch}. WinForms app, net8.0-windows7.0.
+- Repo: D:\Github\Inventory_Kamera, branch {branch}. WinForms app, net10.0-windows7.0.
 - Do NOT run dotnet build / dotnet test unless this dispatch explicitly grants a BUILD GATE.
 - Do NOT edit *.Designer.cs, *.resx, *.csproj, or any file outside SCOPE.
 - Chained shell commands: use the Bash tool (PowerShell here is 5.1 — `&&` is a parser error).
@@ -66,7 +66,7 @@ does the conversion; called from `ScanArtifacts` loop (:167). 2. Yes — `IntRan
 ## T2 — Feature implementation (→ general-purpose, model: sonnet)
 
 ```
-You are implementing one bounded change in Inventory Kamera (a WinForms .NET 8 Genshin
+You are implementing one bounded change in Inventory Kamera (a WinForms .NET 10 Genshin
 inventory OCR scanner). Work only within SCOPE.
 
 GOAL: {one sentence}

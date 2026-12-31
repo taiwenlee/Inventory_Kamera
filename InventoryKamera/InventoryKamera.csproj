@@ -9,7 +9,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows7.0</TargetFramework>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>InventoryKamera</RootNamespace>
     <AssemblyName>InventoryKamera</AssemblyName>
@@ -65,9 +65,6 @@
     <PackageReference Include="NHotkey.WindowsForms" Version="2.1.0" />
     <PackageReference Include="NLog" Version="5.1.1" />
     <PackageReference Include="Octokit" Version="7.1.0" />
-    <!-- ApplicationSettingsBase / SettingsProvider (Settings.cs, JsonUserSettingsProvider.cs)
-         moved out of the shared framework and into this package on .NET Core+. -->
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.0" />
     <PackageReference Include="Tesseract" Version="5.2.0" />
   </ItemGroup>
 

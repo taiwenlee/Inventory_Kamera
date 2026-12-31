@@ -107,7 +107,7 @@ into the user's 30-second falsifiable check. Write it so a failure would be unam
 |---|---|---|
 | MSB3026/MSB3027/MSB3021 "file is being used by another process" | The app (or test host) is running — the user is live-iterating | Don't retry. Hand off: "build blocked by running exe." |
 | CS0246 type not found, right after you added a file | File not saved where you think, or namespace typo. NOT a csproj problem (SDK glob auto-includes) | Check path + namespace; do not edit the csproj. |
-| Hundreds of CA1416 "only supported on Windows" warnings | TFM drifted off `net8.0-windows7.0` | Restore the TFM (plan: it was chosen precisely to silence these). |
+| Hundreds of CA1416 "only supported on Windows" warnings | TFM drifted off `net10.0-windows7.0` | Restore the TFM (plan: it was chosen precisely to silence these). |
 | User reports "all my settings reset" | Designer rebind bug — §5.2 | grep `new Settings()` in ui/; restore `global::…Settings.Default` bindings. |
 | xunit "No test matches the given testcase filter" | Wrong project path | Use the §2 test command verbatim. |
 | `git commit` blocked mentioning untracked files | `commit-guard` hook doing its job | `git add` the files or follow the bypass instruction in the hook message. |

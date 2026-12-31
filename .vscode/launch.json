@@ -6,9 +6,9 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/InventoryKamera/bin/Debug/net8.0-windows/InventoryKamera.exe",
+            "program": "${workspaceFolder}/InventoryKamera/bin/Debug/net10.0-windows7.0/InventoryKamera.exe",
             "args": [],
-            "cwd": "${workspaceFolder}/InventoryKamera/bin/Debug/net8.0-windows",
+            "cwd": "${workspaceFolder}/InventoryKamera/bin/Debug/net10.0-windows7.0",
             "console": "internalConsole",
             "stopAtEntry": false
         }

@@ -6,7 +6,7 @@ only. If something here misleads you, fix it (FREE tier, `reflection.md` §1) wi
 
 ## 1. Top-level layout
 
-- `InventoryKamera/` — the app (WinForms, `net8.0-windows7.0`, SDK-style csproj, auto-globbed)
+- `InventoryKamera/` — the app (WinForms, `net10.0-windows7.0`, SDK-style csproj, auto-globbed)
 - `tests/InventoryKamera.Tests/` — xUnit suite (~121 tests green as of plan §0)
 - `inventorylists/` — runtime lookup JSON (characters/weapons/artifacts/materials)
 - `.github/workflows/` — `build.yml` (push/PR build+test), `release.yml` (tag-driven publish)
@@ -44,7 +44,7 @@ only. If something here misleads you, fix it (FREE tier, `reflection.md` §1) wi
 **data/** — orchestration + persistence
 - `InventoryKamera.cs` — orchestrator; `GatherData()` (data/InventoryKamera.cs:129) drives:
   reload lookups → spawn Channel-based image workers → per-category scrape loop → await
-  workers. Cooperative cancel via `CancelRequested` flag (no Thread.Abort on net8)
+  workers. Cooperative cancel via `CancelRequested` flag (no Thread.Abort on modern .NET)
 - `GOOD.cs` — GOOD-format export model; `WriteToJSON()`
 - `DatabaseManager.cs` — downloads/refreshes `inventorylists/` from the AnimeGameData2 source
   ("Update Lookup Tables" menu)
