@@ -144,7 +144,7 @@ namespace InventoryKamera
             // 
             WeaponArtifact_Label.AutoSize = true;
             WeaponArtifact_Label.BackColor = System.Drawing.Color.FromArgb(64, 64, 64);
-            WeaponArtifact_Label.ForeColor = System.Drawing.SystemColors.Control;
+            WeaponArtifact_Label.ForeColor = System.Drawing.Color.FromArgb(240, 240, 240);
             WeaponArtifact_Label.Location = new System.Drawing.Point(14, 16);
             WeaponArtifact_Label.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             WeaponArtifact_Label.Name = "WeaponArtifact_Label";
@@ -155,7 +155,7 @@ namespace InventoryKamera
             // WeaponArtifactOutput_TextBox_Label
             // 
             WeaponArtifactOutput_TextBox_Label.AutoSize = true;
-            WeaponArtifactOutput_TextBox_Label.ForeColor = System.Drawing.SystemColors.Control;
+            WeaponArtifactOutput_TextBox_Label.ForeColor = System.Drawing.Color.FromArgb(240, 240, 240);
             WeaponArtifactOutput_TextBox_Label.Location = new System.Drawing.Point(249, 16);
             WeaponArtifactOutput_TextBox_Label.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             WeaponArtifactOutput_TextBox_Label.Name = "WeaponArtifactOutput_TextBox_Label";
@@ -247,7 +247,7 @@ namespace InventoryKamera
             // CharacterOutput_TextBox_Label
             // 
             CharacterOutput_TextBox_Label.AutoSize = true;
-            CharacterOutput_TextBox_Label.ForeColor = System.Drawing.SystemColors.Control;
+            CharacterOutput_TextBox_Label.ForeColor = System.Drawing.Color.FromArgb(240, 240, 240);
             CharacterOutput_TextBox_Label.Location = new System.Drawing.Point(856, 16);
             CharacterOutput_TextBox_Label.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             CharacterOutput_TextBox_Label.Name = "CharacterOutput_TextBox_Label";
@@ -258,7 +258,7 @@ namespace InventoryKamera
             // Character_Label
             // 
             Character_Label.AutoSize = true;
-            Character_Label.ForeColor = System.Drawing.SystemColors.Control;
+            Character_Label.ForeColor = System.Drawing.Color.FromArgb(240, 240, 240);
             Character_Label.Location = new System.Drawing.Point(588, 16);
             Character_Label.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             Character_Label.Name = "Character_Label";
@@ -455,7 +455,7 @@ namespace InventoryKamera
             // ErrorReport_Label
             // 
             ErrorReport_Label.AutoSize = true;
-            ErrorReport_Label.ForeColor = System.Drawing.SystemColors.Control;
+            ErrorReport_Label.ForeColor = System.Drawing.Color.FromArgb(240, 240, 240);
             ErrorReport_Label.Location = new System.Drawing.Point(856, 444);
             ErrorReport_Label.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             ErrorReport_Label.Name = "ErrorReport_Label";

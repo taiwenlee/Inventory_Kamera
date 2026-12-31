@@ -59,7 +59,7 @@ namespace InventoryKamera.game
             catch (Exception ex)
             {
                 MessageBox.Show("Genshin Impact isn't running or its window couldn't be found: " + ex.Message,
-                    "Controller Panic Button", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Emergency Exit", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -67,7 +67,7 @@ namespace InventoryKamera.game
             {
                 if (!controller.IsAvailable)
                 {
-                    MessageBox.Show(controller.FailureReason, "Controller Panic Button", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(controller.FailureReason, "Emergency Exit", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 

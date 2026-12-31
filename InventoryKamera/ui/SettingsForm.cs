@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
-using Microsoft.WindowsAPICodePack.Dialogs;
 using WindowsInput.Native;
 
 namespace InventoryKamera.ui
@@ -23,7 +22,6 @@ namespace InventoryKamera.ui
             ScannerDelay_TrackBar.ValueChanged += (_, _) => ShowScanSpeed();
 
             LoadKeyBindingDisplays();
-            DarkModeCheckBox.Checked = Properties.Settings.Default.DarkMode;
 
             foreach (var button in new[] { NewProfileButton, RenameProfileButton, DeleteProfileButton })
                 UiTheme.RoundCorners(button, 4);
@@ -110,22 +108,13 @@ namespace InventoryKamera.ui
             }
         }
 
-        private void DarkModeCheckBox_CheckedChanged(object sender, EventArgs e)
-        {
-            Properties.Settings.Default.DarkMode = DarkModeCheckBox.Checked;
-            Properties.Settings.Default.Save();
-            // Live preview on this dialog; MainForm re-themes itself when the dialog closes.
-            UiTheme.ApplyTheme(this);
-            ValidateCustomNames();
-        }
-
         #region Unicode Helper Functions
 
         // Needed to display OEM keys as glyphs from keyboard. Should work for other languages
         // and keyboard layouts but only tested with QWERTY layout.
         private string KeyCodeToUnicode(Keys key)
         {
-            byte[] keyboardState = new byte[255];
+            byte[] keyboardState = new byte[256];
             bool keyboardStateStatus = GetKeyboardState(keyboardState);
 
             if (!keyboardStateStatus)
@@ -171,12 +160,6 @@ namespace InventoryKamera.ui
             if (textbox == travelerNameTextBox) return "traveler";
             if (textbox == wandererNameTextBox) return "wanderer";
             return textbox == textBox1 ? "manequin1" : "manequin2";
-        }
-
-        private void ValidateCustomNames()
-        {
-            foreach (var textbox in new[] { travelerNameTextBox, wandererNameTextBox, textBox1, textBox2 })
-                ValidateCustomName(textbox, EventArgs.Empty);
         }
 
         private void ShowProfiles()
@@ -232,16 +215,14 @@ namespace InventoryKamera.ui
 
         private void FileSelectButton_Click(object sender, EventArgs e)
         {
-            // A nicer file browser
-            CommonOpenFileDialog d = new CommonOpenFileDialog
+            using var d = new FolderBrowserDialog
             {
-                InitialDirectory = !System.IO.Directory.Exists(OutputPath_TextBox.Text) ? System.IO.Directory.GetCurrentDirectory() : OutputPath_TextBox.Text,
-                IsFolderPicker = true
+                InitialDirectory = System.IO.Directory.Exists(OutputPath_TextBox.Text) ? OutputPath_TextBox.Text : System.IO.Directory.GetCurrentDirectory(),
             };
 
-            if (d.ShowDialog() == CommonFileDialogResult.Ok)
+            if (d.ShowDialog(this) == DialogResult.OK)
             {
-                OutputPath_TextBox.Text = d.FileName;
+                OutputPath_TextBox.Text = d.SelectedPath;
             }
         }
 

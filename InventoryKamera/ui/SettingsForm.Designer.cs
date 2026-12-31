@@ -52,7 +52,6 @@ namespace InventoryKamera.ui
             characterKeyTextBox = new System.Windows.Forms.TextBox();
             slot1KeyLabel = new System.Windows.Forms.Label();
             slot1KeyTextBox = new System.Windows.Forms.TextBox();
-            DarkModeCheckBox = new System.Windows.Forms.CheckBox();
             screenshotsToolTip = new System.Windows.Forms.ToolTip(components);
             CharacterNamesGroupBox.SuspendLayout();
             KeyBindingsGroupBox.SuspendLayout();
@@ -414,17 +413,6 @@ namespace InventoryKamera.ui
             slot1KeyTextBox.Tag = "slot1Key";
             slot1KeyTextBox.KeyDown += KeyBinding_KeyDown;
             //
-            // DarkModeCheckBox
-            //
-            DarkModeCheckBox.AutoSize = true;
-            DarkModeCheckBox.Location = new System.Drawing.Point(18, 334);
-            DarkModeCheckBox.Name = "DarkModeCheckBox";
-            DarkModeCheckBox.Size = new System.Drawing.Size(87, 19);
-            DarkModeCheckBox.TabIndex = 4;
-            DarkModeCheckBox.Text = "Dark Mode";
-            DarkModeCheckBox.UseVisualStyleBackColor = true;
-            DarkModeCheckBox.CheckedChanged += DarkModeCheckBox_CheckedChanged;
-            //
             // SettingsForm
             //
             AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
@@ -432,7 +420,6 @@ namespace InventoryKamera.ui
             BackColor = System.Drawing.Color.FromArgb(245, 244, 237);
             Font = new System.Drawing.Font("Segoe UI", 9F);
             ClientSize = new System.Drawing.Size(581, 408);
-            Controls.Add(DarkModeCheckBox);
             Controls.Add(KeyBindingsGroupBox);
             Controls.Add(CloseButton);
             Controls.Add(OutputGroupBox);
@@ -463,7 +450,6 @@ namespace InventoryKamera.ui
         private System.Windows.Forms.TextBox characterKeyTextBox;
         private System.Windows.Forms.Label slot1KeyLabel;
         private System.Windows.Forms.TextBox slot1KeyTextBox;
-        private System.Windows.Forms.CheckBox DarkModeCheckBox;
         private FlatGroupBox CharacterNamesGroupBox;
         private System.Windows.Forms.Label ProfileLabel;
         private System.Windows.Forms.ComboBox ProfileComboBox;

@@ -11,6 +11,7 @@ namespace InventoryKamera.ui
         public ExecutablesForm()
         {
             InitializeComponent();
+            UiTheme.ApplyTheme(this);
         }
 
         private void ExecutablesForm_Load(object sender, EventArgs e)

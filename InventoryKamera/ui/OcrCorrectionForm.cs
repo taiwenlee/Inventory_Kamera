@@ -20,6 +20,9 @@ namespace InventoryKamera.ui
 
         public OcrCorrectionForm(Bitmap image, string recognizedText, float confidencePercent, string fieldLabel)
         {
+            SuspendLayout();
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
             Text = "Low-confidence OCR result";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
@@ -104,6 +107,9 @@ namespace InventoryKamera.ui
 
             AcceptButton = okButton;
             CancelButton = skipButton;
+            ResumeLayout(false);
+            PerformLayout();
+            UiTheme.ApplyTheme(this);
         }
     }
 }

@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace InventoryKamera.ui
 {
@@ -24,12 +25,7 @@ namespace InventoryKamera.ui
         private static readonly Color DarkTextColor = Color.FromArgb(214, 210, 202);
         private static readonly Color DarkSurfaceColor = Color.FromArgb(45, 44, 41);
 
-        /// <summary>
-        /// Live setting read, not a snapshot -- matches <c>ScanSettings</c>' reasoning: callers that
-        /// check this mid-session (e.g. right after the user toggles the Dark Mode menu item) must
-        /// see the change immediately.
-        /// </summary>
-        public static bool IsDarkMode => Properties.Settings.Default.DarkMode;
+        public static bool IsDarkMode { get; private set; }
 
         public static Color CurrentBackground => IsDarkMode ? DarkBackground : Background;
         public static Color CurrentBorderColor => IsDarkMode ? DarkBorderColor : BorderColor;
@@ -53,6 +49,13 @@ namespace InventoryKamera.ui
             path.CloseFigure();
 
             control.Region = new Region(path);
+        }
+
+        public static void ApplyColorMode()
+        {
+            IsDarkMode = !SystemInformation.HighContrast && Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0;
+            Application.SetColorMode(IsDarkMode ? SystemColorMode.Dark : SystemColorMode.Classic);
         }
 
         private const int DWMWA_BORDER_COLOR = 34;
@@ -84,8 +87,7 @@ namespace InventoryKamera.ui
         /// <summary>
         /// Recursively applies the current (light/dark, per <see cref="IsDarkMode"/>) palette to
         /// every control under <paramref name="root"/>, plus the native title bar. Call once after
-        /// <c>InitializeComponent()</c> in a form's constructor, and again whenever the user toggles
-        /// Dark Mode while that form is already open. Deliberately does not touch controls that carry
+        /// <c>InitializeComponent()</c> in a form's constructor. Deliberately does not touch controls that carry
         /// their own semantic/state-driven color (e.g. <c>ProgramStatus_Label</c>'s green/red,
         /// <c>SettingsForm</c>'s duplicate-name-warning yellow textboxes) -- those set their own
         /// <c>ForeColor</c>/<c>BackColor</c> from application logic, and re-run after this on their
@@ -158,6 +160,11 @@ namespace InventoryKamera.ui
                         case TextBox textBox:
                             textBox.BackColor = CurrentSurfaceColor;
                             textBox.ForeColor = CurrentTextColor;
+                            break;
+
+                        case ListBox listBox:
+                            listBox.BackColor = CurrentSurfaceColor;
+                            listBox.ForeColor = CurrentTextColor;
                             break;
 
                         case NumericUpDown numericUpDown:

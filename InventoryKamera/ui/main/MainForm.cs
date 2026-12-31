@@ -1,5 +1,4 @@
 ﻿using InventoryKamera.ui;
-using Microsoft.WindowsAPICodePack.Dialogs;
 using Newtonsoft.Json;
 using NHotkey;
 using NHotkey.WindowsForms;
@@ -814,13 +813,8 @@ namespace InventoryKamera
         {
             new ui.SettingsForm().ShowDialog(this);
 
-            // The Settings dialog can change key bindings and dark mode; re-sync Navigation and
-            // re-theme MainForm now that it's closed. ProgramStatus_Label's color is semantic
-            // (green/red), not part of the base palette, so re-render it against the new background.
             SyncNavigationKeysFromSettings();
             ShowProfileMenu();
-            UiTheme.ApplyTheme(this);
-            OnProgramStatusChanged();
         }
 
         // Logic lives in game/ControllerNavigationTests.cs, not here -- keeps this file (and

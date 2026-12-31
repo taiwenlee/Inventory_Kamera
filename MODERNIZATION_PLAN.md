@@ -713,8 +713,8 @@ access to the running app in this environment — the user pasted screenshots ea
   `Program.cs` + `<ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>` in the csproj (the
   manifest-based declaration doesn't work for .NET 5+ WinForms, per the SDK's own `WFAC010` warning).
   Live-verified: app UI renders correctly, no layout regressions observed.
-- ~~Dark mode + consistent theming.~~ **Done (commit e9a60a2)** — Options-menu Dark Mode toggle backed
-  by a new `DarkMode` setting; `UiTheme.ApplyTheme` recursively themes MainForm/SettingsForm/
+- ~~Dark mode + consistent theming.~~ **Done (commit e9a60a2)** — follows Windows' app theme at
+  startup (2026-12-31), using .NET 10's `SetColorMode` under our palette; `UiTheme.ApplyTheme` recursively themes MainForm/SettingsForm/
   OcrCorrectionForm with an exclusion list for deliberately-colored controls, plus a custom
   `ToolStripProfessionalRenderer` color table for menus.
 - Keyboard navigation and clear status/error surfaces — still open.
