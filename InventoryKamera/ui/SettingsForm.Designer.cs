@@ -37,6 +37,10 @@ namespace InventoryKamera.ui
             MidScannerDelay_Label = new System.Windows.Forms.Label();
             SlowScannerDelay_Label = new System.Windows.Forms.Label();
             FileLocation_Label = new System.Windows.Forms.Label();
+            ThemeLabel = new System.Windows.Forms.Label();
+            ThemeComboBox = new System.Windows.Forms.ComboBox();
+            ThemeRestartLabel = new System.Windows.Forms.Label();
+            SwapConfirmCancelCheckBox = new System.Windows.Forms.CheckBox();
             FileSelectButton = new System.Windows.Forms.Button();
             OutputPath_TextBox = new System.Windows.Forms.TextBox();
             LogScreenshotsCheckBox = new System.Windows.Forms.CheckBox();
@@ -45,16 +49,10 @@ namespace InventoryKamera.ui
             OcrConfidenceThreshold_Label = new System.Windows.Forms.Label();
             OcrConfidenceThreshold_NumericUpDown = new System.Windows.Forms.NumericUpDown();
             CloseButton = new System.Windows.Forms.Button();
-            KeyBindingsGroupBox = new FlatGroupBox();
-            inventoryKeyLabel = new System.Windows.Forms.Label();
-            inventoryKeyTextBox = new System.Windows.Forms.TextBox();
-            characterKeyLabel = new System.Windows.Forms.Label();
-            characterKeyTextBox = new System.Windows.Forms.TextBox();
-            slot1KeyLabel = new System.Windows.Forms.Label();
-            slot1KeyTextBox = new System.Windows.Forms.TextBox();
+            AppearanceGroupBox = new FlatGroupBox();
             screenshotsToolTip = new System.Windows.Forms.ToolTip(components);
             CharacterNamesGroupBox.SuspendLayout();
-            KeyBindingsGroupBox.SuspendLayout();
+            AppearanceGroupBox.SuspendLayout();
             OutputGroupBox.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)ScannerDelay_TrackBar).BeginInit();
             ((System.ComponentModel.ISupportInitialize)OcrConfidenceThreshold_NumericUpDown).BeginInit();
@@ -330,7 +328,7 @@ namespace InventoryKamera.ui
             //
             CloseButton.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(222, 216, 205);
             CloseButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            CloseButton.Location = new System.Drawing.Point(494, 372);
+            CloseButton.Location = new System.Drawing.Point(494, 330);
             CloseButton.Name = "CloseButton";
             CloseButton.Size = new System.Drawing.Size(75, 25);
             CloseButton.TabIndex = 2;
@@ -338,80 +336,18 @@ namespace InventoryKamera.ui
             CloseButton.UseVisualStyleBackColor = true;
             CloseButton.Click += CloseButton_Click;
             //
-            // KeyBindingsGroupBox
+            // AppearanceGroupBox
             //
-            KeyBindingsGroupBox.Controls.Add(inventoryKeyLabel);
-            KeyBindingsGroupBox.Controls.Add(inventoryKeyTextBox);
-            KeyBindingsGroupBox.Controls.Add(characterKeyLabel);
-            KeyBindingsGroupBox.Controls.Add(characterKeyTextBox);
-            KeyBindingsGroupBox.Controls.Add(slot1KeyLabel);
-            KeyBindingsGroupBox.Controls.Add(slot1KeyTextBox);
-            KeyBindingsGroupBox.Location = new System.Drawing.Point(292, 233);
-            KeyBindingsGroupBox.Name = "KeyBindingsGroupBox";
-            KeyBindingsGroupBox.Size = new System.Drawing.Size(277, 125);
-            KeyBindingsGroupBox.TabIndex = 3;
-            KeyBindingsGroupBox.TabStop = false;
-            KeyBindingsGroupBox.Text = "Key Bindings";
-            //
-            // inventoryKeyLabel
-            //
-            inventoryKeyLabel.AutoSize = true;
-            inventoryKeyLabel.Location = new System.Drawing.Point(6, 25);
-            inventoryKeyLabel.Name = "inventoryKeyLabel";
-            inventoryKeyLabel.Size = new System.Drawing.Size(80, 15);
-            inventoryKeyLabel.TabIndex = 0;
-            inventoryKeyLabel.Text = "Inventory Key:";
-            //
-            // inventoryKeyTextBox
-            //
-            inventoryKeyTextBox.CharacterCasing = System.Windows.Forms.CharacterCasing.Upper;
-            inventoryKeyTextBox.Location = new System.Drawing.Point(160, 22);
-            inventoryKeyTextBox.MaxLength = 2;
-            inventoryKeyTextBox.Name = "inventoryKeyTextBox";
-            inventoryKeyTextBox.Size = new System.Drawing.Size(96, 23);
-            inventoryKeyTextBox.TabIndex = 1;
-            inventoryKeyTextBox.Tag = "InventoryKey";
-            inventoryKeyTextBox.KeyDown += KeyBinding_KeyDown;
-            //
-            // characterKeyLabel
-            //
-            characterKeyLabel.AutoSize = true;
-            characterKeyLabel.Location = new System.Drawing.Point(6, 55);
-            characterKeyLabel.Name = "characterKeyLabel";
-            characterKeyLabel.Size = new System.Drawing.Size(129, 15);
-            characterKeyLabel.TabIndex = 2;
-            characterKeyLabel.Text = "Character Screen Key:";
-            //
-            // characterKeyTextBox
-            //
-            characterKeyTextBox.CharacterCasing = System.Windows.Forms.CharacterCasing.Upper;
-            characterKeyTextBox.Location = new System.Drawing.Point(160, 52);
-            characterKeyTextBox.MaxLength = 2;
-            characterKeyTextBox.Name = "characterKeyTextBox";
-            characterKeyTextBox.Size = new System.Drawing.Size(96, 23);
-            characterKeyTextBox.TabIndex = 3;
-            characterKeyTextBox.Tag = "CharacterKey";
-            characterKeyTextBox.KeyDown += KeyBinding_KeyDown;
-            //
-            // slot1KeyLabel
-            //
-            slot1KeyLabel.AutoSize = true;
-            slot1KeyLabel.Location = new System.Drawing.Point(6, 85);
-            slot1KeyLabel.Name = "slot1KeyLabel";
-            slot1KeyLabel.Size = new System.Drawing.Size(118, 15);
-            slot1KeyLabel.TabIndex = 4;
-            slot1KeyLabel.Text = "Character Slot 1 Key:";
-            //
-            // slot1KeyTextBox
-            //
-            slot1KeyTextBox.CharacterCasing = System.Windows.Forms.CharacterCasing.Upper;
-            slot1KeyTextBox.Location = new System.Drawing.Point(160, 82);
-            slot1KeyTextBox.MaxLength = 10;
-            slot1KeyTextBox.Name = "slot1KeyTextBox";
-            slot1KeyTextBox.Size = new System.Drawing.Size(96, 23);
-            slot1KeyTextBox.TabIndex = 5;
-            slot1KeyTextBox.Tag = "slot1Key";
-            slot1KeyTextBox.KeyDown += KeyBinding_KeyDown;
+            AppearanceGroupBox.Controls.Add(ThemeLabel);
+            AppearanceGroupBox.Controls.Add(ThemeComboBox);
+            AppearanceGroupBox.Controls.Add(ThemeRestartLabel);
+            AppearanceGroupBox.Controls.Add(SwapConfirmCancelCheckBox);
+            AppearanceGroupBox.Location = new System.Drawing.Point(292, 233);
+            AppearanceGroupBox.Name = "AppearanceGroupBox";
+            AppearanceGroupBox.Size = new System.Drawing.Size(277, 85);
+            AppearanceGroupBox.TabIndex = 3;
+            AppearanceGroupBox.TabStop = false;
+            AppearanceGroupBox.Text = "Theme and Controller";
             //
             // SettingsForm
             //
@@ -419,8 +355,36 @@ namespace InventoryKamera.ui
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             BackColor = System.Drawing.Color.FromArgb(245, 244, 237);
             Font = new System.Drawing.Font("Segoe UI", 9F);
-            ClientSize = new System.Drawing.Size(581, 408);
-            Controls.Add(KeyBindingsGroupBox);
+            ClientSize = new System.Drawing.Size(581, 366);
+            ThemeLabel.AutoSize = true;
+            ThemeLabel.Location = new System.Drawing.Point(6, 25);
+            ThemeLabel.Name = "ThemeLabel";
+            ThemeLabel.Size = new System.Drawing.Size(46, 15);
+            ThemeLabel.TabIndex = 4;
+            ThemeLabel.Text = "Theme:";
+            ThemeComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            ThemeComboBox.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            ThemeComboBox.Location = new System.Drawing.Point(56, 22);
+            ThemeComboBox.Name = "ThemeComboBox";
+            ThemeComboBox.Size = new System.Drawing.Size(118, 23);
+            ThemeComboBox.TabIndex = 5;
+            ThemeComboBox.SelectionChangeCommitted += ThemeComboBox_SelectionChangeCommitted;
+            ThemeRestartLabel.AutoSize = true;
+            ThemeRestartLabel.Location = new System.Drawing.Point(178, 25);
+            ThemeRestartLabel.Name = "ThemeRestartLabel";
+            ThemeRestartLabel.Size = new System.Drawing.Size(92, 15);
+            ThemeRestartLabel.TabIndex = 6;
+            ThemeRestartLabel.Text = "Restart to apply";
+            SwapConfirmCancelCheckBox.AutoSize = true;
+            SwapConfirmCancelCheckBox.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::InventoryKamera.Properties.Settings.Default, "SwapConfirmCancel", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+            SwapConfirmCancelCheckBox.Location = new System.Drawing.Point(6, 55);
+            SwapConfirmCancelCheckBox.Name = "SwapConfirmCancelCheckBox";
+            SwapConfirmCancelCheckBox.Size = new System.Drawing.Size(180, 19);
+            SwapConfirmCancelCheckBox.TabIndex = 7;
+            SwapConfirmCancelCheckBox.Text = "Swap A and B (controller)";
+            screenshotsToolTip.SetToolTip(SwapConfirmCancelCheckBox, "Turn this on if Genshin's Controls settings use A to confirm and B to cancel.\r\nLeave it off for Genshin's default: B to confirm and A to cancel.");
+            SwapConfirmCancelCheckBox.UseVisualStyleBackColor = true;
+            Controls.Add(AppearanceGroupBox);
             Controls.Add(CloseButton);
             Controls.Add(OutputGroupBox);
             Controls.Add(CharacterNamesGroupBox);
@@ -432,8 +396,8 @@ namespace InventoryKamera.ui
             Text = "Settings";
             CharacterNamesGroupBox.ResumeLayout(false);
             CharacterNamesGroupBox.PerformLayout();
-            KeyBindingsGroupBox.ResumeLayout(false);
-            KeyBindingsGroupBox.PerformLayout();
+            AppearanceGroupBox.ResumeLayout(false);
+            AppearanceGroupBox.PerformLayout();
             OutputGroupBox.ResumeLayout(false);
             OutputGroupBox.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)ScannerDelay_TrackBar).EndInit();
@@ -443,13 +407,7 @@ namespace InventoryKamera.ui
 
         #endregion
 
-        private FlatGroupBox KeyBindingsGroupBox;
-        private System.Windows.Forms.Label inventoryKeyLabel;
-        private System.Windows.Forms.TextBox inventoryKeyTextBox;
-        private System.Windows.Forms.Label characterKeyLabel;
-        private System.Windows.Forms.TextBox characterKeyTextBox;
-        private System.Windows.Forms.Label slot1KeyLabel;
-        private System.Windows.Forms.TextBox slot1KeyTextBox;
+        private FlatGroupBox AppearanceGroupBox;
         private FlatGroupBox CharacterNamesGroupBox;
         private System.Windows.Forms.Label ProfileLabel;
         private System.Windows.Forms.ComboBox ProfileComboBox;
@@ -469,6 +427,10 @@ namespace InventoryKamera.ui
         private System.Windows.Forms.Label MidScannerDelay_Label;
         private System.Windows.Forms.Label SlowScannerDelay_Label;
         private System.Windows.Forms.Label FileLocation_Label;
+        private System.Windows.Forms.Label ThemeLabel;
+        private System.Windows.Forms.ComboBox ThemeComboBox;
+        private System.Windows.Forms.Label ThemeRestartLabel;
+        private System.Windows.Forms.CheckBox SwapConfirmCancelCheckBox;
         private System.Windows.Forms.Button FileSelectButton;
         private System.Windows.Forms.TextBox OutputPath_TextBox;
         private System.Windows.Forms.CheckBox LogScreenshotsCheckBox;

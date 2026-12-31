@@ -97,30 +97,6 @@ namespace InventoryKamera.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("66")]
-        public int InventoryKey {
-            get {
-                return ((int)(this["InventoryKey"]));
-            }
-            set {
-                this["InventoryKey"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("67")]
-        public int CharacterKey {
-            get {
-                return ((int)(this["CharacterKey"]));
-            }
-            set {
-                this["CharacterKey"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool ScanCharDevItems {
             get {
@@ -241,6 +217,30 @@ namespace InventoryKamera.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("0")]
+        public int ColorTheme {
+            get {
+                return ((int)(this["ColorTheme"]));
+            }
+            set {
+                this["ColorTheme"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool SwapConfirmCancel {
+            get {
+                return ((bool)(this["SwapConfirmCancel"]));
+            }
+            set {
+                this["SwapConfirmCancel"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("60")]
         public int OcrConfidenceThreshold {
             get {
@@ -310,18 +310,6 @@ namespace InventoryKamera.Properties {
             }
             set {
                 this["Executables"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("1")]
-        public int Slot1Key {
-            get {
-                return ((int)(this["Slot1Key"]));
-            }
-            set {
-                this["Slot1Key"] = value;
             }
         }
         

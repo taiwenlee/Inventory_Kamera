@@ -20,12 +20,6 @@
     <Setting Name="OutputPath" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
-    <Setting Name="InventoryKey" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">66</Value>
-    </Setting>
-    <Setting Name="CharacterKey" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">67</Value>
-    </Setting>
     <Setting Name="ScanCharDevItems" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
@@ -56,6 +50,12 @@
     <Setting Name="LogScreenshots" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
+    <Setting Name="ColorTheme" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">0</Value>
+    </Setting>
+    <Setting Name="SwapConfirmCancel" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
     <Setting Name="OcrConfidenceThreshold" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">60</Value>
     </Setting>
@@ -77,9 +77,6 @@
   &lt;string&gt;GenshinImpact&lt;/string&gt;
   &lt;string&gt;YuanShen&lt;/string&gt;
 &lt;/ArrayOfString&gt;</Value>
-    </Setting>
-    <Setting Name="Slot1Key" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">1</Value>
     </Setting>
     <Setting Name="SortByObtained" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">0</Value>

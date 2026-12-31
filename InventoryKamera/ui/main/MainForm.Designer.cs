@@ -640,7 +640,7 @@ namespace InventoryKamera
             TestControllerMashBackMenuItem.Name = "TestControllerMashBackMenuItem";
             TestControllerMashBackMenuItem.Size = new System.Drawing.Size(126, 29);
             TestControllerMashBackMenuItem.Text = "Emergency Exit";
-            TestControllerMashBackMenuItem.ToolTipText = "Use this if Genshin is stuck in controller mode when no scan is running. It presses B repeatedly to back out of the menus.";
+            TestControllerMashBackMenuItem.ToolTipText = "Use this if Genshin is stuck in controller mode when no scan is running. It presses the back button repeatedly to leave the menus.";
             TestControllerMashBackMenuItem.Click += TestControllerMashBackMenuItem_Click;
             // 
             // label2

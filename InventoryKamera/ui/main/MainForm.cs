@@ -16,7 +16,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
-using WindowsInput.Native;
 using Application = System.Windows.Forms.Application;
 
 namespace InventoryKamera
@@ -375,7 +374,6 @@ namespace InventoryKamera
                 Properties.Settings.Default.Save();
             }
 
-            SyncNavigationKeysFromSettings();
             ShowProfileMenu();
 
             ProgramStatus_Label.Text = "";
@@ -415,15 +413,6 @@ namespace InventoryKamera
             }
         }
 
-        // Pushes the persisted key bindings into the live Navigation keys at startup. The bindings are
-        // edited (and displayed) in the Settings dialog now; MainForm only needs Navigation kept in sync.
-        private void SyncNavigationKeysFromSettings()
-        {
-            Navigation.inventoryKey = (VirtualKeyCode)Properties.Settings.Default.InventoryKey;
-            Navigation.characterKey = (VirtualKeyCode)Properties.Settings.Default.CharacterKey;
-            Navigation.slotOneKey = (VirtualKeyCode)Properties.Settings.Default.Slot1Key;
-        }
-
         // Runs synchronously on the UI thread, before any scan state is touched (hotkey
         // registration, "Scanning" status, etc.), so a bad setup fails immediately and visibly
         // instead of surfacing as a generic error a few seconds into a scan that already looked like
@@ -434,24 +423,6 @@ namespace InventoryKamera
         private bool PreflightChecksPass()
         {
             var settings = Properties.Settings.Default;
-            int[] navigationKeys = { settings.InventoryKey, settings.CharacterKey, settings.Slot1Key };
-            if (navigationKeys.Distinct().Count() != navigationKeys.Length)
-            {
-                MessageBox.Show(
-                    "Two or more of your Inventory/Character Screen/Slot 1 keybinds are set to the " +
-                    "same key. Set them to different keys under Options.",
-                    "Pre-flight Check Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-            if (navigationKeys.Contains((int)Keys.Enter))
-            {
-                MessageBox.Show(
-                    "One of your keybinds is set to Enter, which is reserved for stopping a scan in " +
-                    "progress. Choose a different key under Options.",
-                    "Pre-flight Check Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
             string nameConflict = LookupService.FindNameConflict(settings.TravelerName, settings.WandererName,
                 settings.Manequin1Name, settings.Manequin2Name, GenshinProcesor.Characters.Keys);
             if (nameConflict != null && (settings.ScanCharacters || settings.ScanWeapons || settings.ScanArtifacts))
@@ -813,7 +784,6 @@ namespace InventoryKamera
         {
             new ui.SettingsForm().ShowDialog(this);
 
-            SyncNavigationKeysFromSettings();
             ShowProfileMenu();
         }
 

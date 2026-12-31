@@ -1198,6 +1198,8 @@ Scan fixes made 2026-12-23:
 - Material counts are fixed (`91ddae2`, §6c).
 
 Unscheduled:
+- **Key bindings in Settings:** removed 2026-12-31, because controller scans only press Esc. Bring them
+  back when Genshin supports full keyboard-only input; the old section and its checks are in `6caa889`.
 - **Code signing:** removes the installer's "unknown publisher" warning. SignPath has a free program
   for open-source projects; the user would have to apply.
 - **HDR/overlays:** still unresolved; WGC was tried and reverted. Follow §6b's "If this gets

@@ -25,9 +25,6 @@ namespace InventoryKamera
         private static double delay = 1;
 
 		public static VirtualKeyCode escapeKey = VirtualKeyCode.ESCAPE;
-		public static VirtualKeyCode characterKey = VirtualKeyCode.VK_C;
-		public static VirtualKeyCode inventoryKey = VirtualKeyCode.VK_B;
-		public static VirtualKeyCode slotOneKey = VirtualKeyCode.VK_1;
 
 		[DllImport("user32.dll", SetLastError = true)]
 		private static extern bool GetClientRect(IntPtr hWnd, ref RECT Rect);

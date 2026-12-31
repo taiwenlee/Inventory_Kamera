@@ -13,6 +13,7 @@ namespace InventoryKamera.game
         private readonly ViGEmClient client;
         private readonly IXbox360Controller controller;
         private readonly InputSimulator inputSimulator = new InputSimulator();
+        private readonly bool swapConfirmCancel = Properties.Settings.Default.SwapConfirmCancel;
 
         /// <summary>
         /// Human-readable failure reason if construction fails for a known cause (missing ViGEmBus
@@ -118,9 +119,17 @@ namespace InventoryKamera.game
 
         public enum MenuDirection { Up, Down, Left, Right }
 
+        internal static Xbox360Button ButtonToPress(Xbox360Button button, bool swapConfirmCancel)
+        {
+            if (!swapConfirmCancel) return button;
+            if (button == Xbox360Button.A) return Xbox360Button.B;
+            return button == Xbox360Button.B ? Xbox360Button.A : button;
+        }
+
         public void TapButton(Xbox360Button button, int holdMs = 150)
         {
             RequireAvailable();
+            button = ButtonToPress(button, swapConfirmCancel);
             controller.SetButtonState(button, true);
             PreciseTimer.Wait(holdMs);
             controller.SetButtonState(button, false);

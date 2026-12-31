@@ -51,10 +51,17 @@ namespace InventoryKamera.ui
             control.Region = new Region(path);
         }
 
+        internal static readonly string[] ThemeNames = { "Windows setting", "Light", "Dark" };
+        internal static int AppliedTheme { get; private set; }
+
+        internal static bool ChoosesDark(int theme, bool windowsIsDark) => theme == 2 || (theme != 1 && windowsIsDark);
+
         public static void ApplyColorMode()
         {
-            IsDarkMode = !SystemInformation.HighContrast && Registry.GetValue(
+            AppliedTheme = Properties.Settings.Default.ColorTheme;
+            bool windowsIsDark = Registry.GetValue(
                 @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0;
+            IsDarkMode = !SystemInformation.HighContrast && ChoosesDark(AppliedTheme, windowsIsDark);
             Application.SetColorMode(IsDarkMode ? SystemColorMode.Dark : SystemColorMode.Classic);
         }
 

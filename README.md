@@ -62,8 +62,8 @@ Each release also has a zip that doesn't need installing. Install [ViGEmBus](htt
         > If you have an ultrawide screen, please see [this thread](https://github.com/taiwenlee/Inventory_Kamera/issues/40)
         > Additionally, HDR is not currently supported. If you experience scanning issues, please make sure this is disabled in Windows Settings
    - Under `Controls`, set _Control Type_ to Keyboard.
-     - If you rebound keys (inventory (default: B), character screen (default: C), or selecting character 1 (default: 1)) revert your binding to default or set up the new key binding in Inventory Kamera.
    - **Required:** Under `Controls`, turn on _Auto Switch Control Device in Main Menu_. Inventory Kamera scans with a virtual controller, so the scan won't work if the game stays on keyboard controls.
+   - If _Confirm / Cancel_ under `Controls` is set to use A to confirm and B to cancel, turn on _Swap A and B_ in Inventory Kamera's Settings.
 
 ## How to configure Inventory Kamera
 
@@ -73,7 +73,7 @@ Before starting the scanner, you can (optionally) edit the following options:
 - Configure minimum weapon and artifact rarity to be scanned.
 - Set the scanner delays to slow Inventory Kamera's scanning speed if you experience problems with scanning.
 - Set the file export destination in the File Directory.
-- Inventory Kamera uses the default keybinds to open the inventory (B) and character screens (C). These settings may be customized within Inventory Kamera's options.
+- In Settings, choose a light or dark theme, or have it follow Windows.
 
 ## How to run Inventory Kamera
 
