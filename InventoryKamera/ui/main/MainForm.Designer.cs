@@ -69,8 +69,6 @@ namespace InventoryKamera
             ScanItemsList_Label = new System.Windows.Forms.Label();
             Language_Label = new System.Windows.Forms.Label();
             menuStrip1 = new System.Windows.Forms.MenuStrip();
-            fileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            Quit_MenuItem = new System.Windows.Forms.ToolStripMenuItem();
             keysToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             DatabaseUpdateMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             toolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
@@ -571,31 +569,18 @@ namespace InventoryKamera
             // menuStrip1
             // 
             menuStrip1.ImageScalingSize = new System.Drawing.Size(20, 20);
-            menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { fileToolStripMenuItem, keysToolStripMenuItem, TestControllerMashBackMenuItem });
+            menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { keysToolStripMenuItem, TestControllerMashBackMenuItem });
             menuStrip1.Location = new System.Drawing.Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Padding = new System.Windows.Forms.Padding(12, 4, 0, 4);
+            menuStrip1.ShowItemToolTips = true;
             menuStrip1.Size = new System.Drawing.Size(1215, 37);
             menuStrip1.TabIndex = 85;
             menuStrip1.Text = "menuStrip1";
             // 
-            // fileToolStripMenuItem
-            // 
-            fileToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { toolStripMenuItem1, Quit_MenuItem });
-            fileToolStripMenuItem.Name = "fileToolStripMenuItem";
-            fileToolStripMenuItem.Size = new System.Drawing.Size(54, 29);
-            fileToolStripMenuItem.Text = "File";
-            // 
-            // Quit_MenuItem
-            // 
-            Quit_MenuItem.Name = "Quit_MenuItem";
-            Quit_MenuItem.Size = new System.Drawing.Size(148, 34);
-            Quit_MenuItem.Text = "Quit";
-            Quit_MenuItem.Click += Exit_MenuItem_Click;
-            // 
             // keysToolStripMenuItem
             // 
-            keysToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { DatabaseUpdateMenuItem, updateExecutablesToolStripMenuItem, AdvancedSettingsMenuItem });
+            keysToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { toolStripMenuItem1, DatabaseUpdateMenuItem, updateExecutablesToolStripMenuItem, AdvancedSettingsMenuItem });
             keysToolStripMenuItem.Name = "keysToolStripMenuItem";
             keysToolStripMenuItem.Size = new System.Drawing.Size(92, 29);
             keysToolStripMenuItem.Text = "Options";
@@ -655,7 +640,7 @@ namespace InventoryKamera
             TestControllerMashBackMenuItem.Name = "TestControllerMashBackMenuItem";
             TestControllerMashBackMenuItem.Size = new System.Drawing.Size(126, 29);
             TestControllerMashBackMenuItem.Text = "Emergency Exit";
-            TestControllerMashBackMenuItem.ToolTipText = "If a scan gets stuck in a game menu, click to mash B and back out to free-roam.";
+            TestControllerMashBackMenuItem.ToolTipText = "Use this if Genshin is stuck in controller mode when no scan is running. It presses B repeatedly to back out of the menus.";
             TestControllerMashBackMenuItem.Click += TestControllerMashBackMenuItem_Click;
             // 
             // label2
@@ -1106,9 +1091,7 @@ namespace InventoryKamera
         private System.Windows.Forms.Label Language_Label;
         private System.Windows.Forms.CheckBox CharDevItems_CheckBox;
 		private System.Windows.Forms.MenuStrip menuStrip1;
-		private System.Windows.Forms.ToolStripMenuItem fileToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem keysToolStripMenuItem;
-		private System.Windows.Forms.ToolStripMenuItem Quit_MenuItem;
 		private System.Windows.Forms.PictureBox GearPictureBox;
 		private System.Windows.Forms.CheckBox Materials_CheckBox;
 		private System.Windows.Forms.ToolStripMenuItem DatabaseUpdateMenuItem;

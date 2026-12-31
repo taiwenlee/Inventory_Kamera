@@ -100,7 +100,7 @@ namespace InventoryKamera
             // DebugMenuItem is defined in the designer but left out of the always-on menu bar; only
             // Debug builds insert it (after the Options menu).
 #if DEBUG
-            menuStrip1.Items.Insert(2, DebugMenuItem);
+            menuStrip1.Items.Insert(1, DebugMenuItem);
 #endif
         }
 
@@ -759,11 +759,6 @@ namespace InventoryKamera
         private void SaveSettings()
         {
             Properties.Settings.Default.Save();
-        }
-
-        private void Exit_MenuItem_Click(object sender, EventArgs e)
-        {
-            Application.Exit();
         }
 
         private void DatabaseUpdateMenuItem_Click(object sender, EventArgs e)
