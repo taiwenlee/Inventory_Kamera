@@ -173,6 +173,12 @@ namespace InventoryKamera
 				&& Lock == artifact.Lock;
 		}
 
+		internal bool ReadsTheSameAs(Artifact other) =>
+			(GearSlot, Rarity, MainStat, Level, SetName, EquippedCharacter, Lock)
+				== (other.GearSlot, other.Rarity, other.MainStat, other.Level, other.SetName, other.EquippedCharacter, other.Lock)
+			&& SubStats.SequenceEqual(other.SubStats)
+			&& unactivatedSubstats.SequenceEqual(other.unactivatedSubstats);
+
 		public override string ToString()
 		{
 			string output = $"Artifact ID: {Id}\n"

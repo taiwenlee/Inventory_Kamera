@@ -17,6 +17,8 @@ namespace InventoryKamera
 	{
 		private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
+		internal int RepeatedCards { get; private set; }
+
 		public ArtifactScraper(IOcrService ocrService, IImagePreprocessor imagePreprocessor, IScanSettings scanSettings, IScanProgressReporter progressReporter) : base(ocrService, imagePreprocessor, scanSettings, progressReporter)
 		{
 			inventoryPage = InventoryPage.Artifacts;
@@ -354,6 +356,8 @@ namespace InventoryKamera
             ClearFilters(controller);
 
             int artifactCount = count == 0 ? ScanItemCount() : count;
+            bool scansWholeList = count == 0;
+            RepeatedCards = 0;
 
             // Mouse-mode's ScanArtifacts() caps the scan to SortByObtained * fullPage items when
             // that setting is active (fullPage = cols*rows from GetPageOfItems' blob detection,
@@ -362,6 +366,7 @@ namespace InventoryKamera
             if (SortByObtained > 0 && SortByObtained * artifactsPerRow <= artifactCount)
             {
                 artifactCount = SortByObtained * artifactsPerRow;
+                scansWholeList = false;
             }
 
             ScanTiming timing = ScanTiming.Current;
@@ -401,6 +406,23 @@ namespace InventoryKamera
                 else MoveToNext();
                 moveSeconds += stopwatch.Elapsed.TotalSeconds - started;
             }
+
+            const int maxRepeats = 20;
+            while (scansWholeList && scanned == artifactCount + RepeatedCards && RepeatedCards < maxRepeats
+                && !GameScanner.CancelRequested && !StopScanning)
+            {
+                MoveToNext();
+                Bitmap card = GetNextItemCard(ref previousCard);
+                if (cardStayedTheSame)
+                {
+                    card.Dispose();
+                    break;
+                }
+                QueueScan(card, scanned++);
+                RepeatedCards++;
+            }
+            if (RepeatedCards > 0) Logger.Warn("Found {0} artifact(s) past the expected end of the list.", RepeatedCards);
+
             const int tooManyStuckReads = 10;
             if (stuckReads >= tooManyStuckReads)
                 progressReporter.AddError($"The artifact scan stopped moving for {stuckReads} items, so some artifacts are probably missing.");

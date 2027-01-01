@@ -322,6 +322,13 @@ namespace InventoryKamera
 			// assigned to its character).
 			progressReporter.FlushDeferredCorrections();
 
+			if (scanSettings.ScanArtifacts)
+			{
+				var repeats = Inventory.RemoveRepeatedArtifacts(artifactScraper.RepeatedCards);
+				equippedArtifacts.RemoveAll(artifact => repeats.Any(repeat => ReferenceEquals(repeat, artifact)));
+				foreach (var repeat in repeats) Logger.Info("Removed artifact #{0}, which was read twice.", repeat.Id);
+			}
+
 			if (scanSettings.ScanCharacters)
 			{
 				// Assign Artifacts to Characters

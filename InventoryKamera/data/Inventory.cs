@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace InventoryKamera
 {
@@ -56,6 +57,16 @@ namespace InventoryKamera
 		public void Add(Artifact a)
 		{
 			Artifacts.Add(a);
+		}
+
+		internal List<Artifact> RemoveRepeatedArtifacts(int count)
+		{
+			var ordered = Artifacts.OrderBy(artifact => artifact.Id).ToList();
+			var repeats = ordered.Skip(1)
+				.Where((artifact, i) => artifact.Id == ordered[i].Id + 1 && artifact.ReadsTheSameAs(ordered[i]))
+				.Take(count).ToList();
+			Artifacts.RemoveAll(artifact => repeats.Any(repeat => ReferenceEquals(repeat, artifact)));
+			return repeats;
 		}
 
 		public void AddMaterials(ref HashSet<Material> _material)
