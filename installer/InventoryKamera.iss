@@ -80,6 +80,23 @@ begin
   Result := not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\ViGEmBus');
 end;
 
+function ViGEmBusRemovalPending: Boolean;
+var
+  DeleteFlag: Cardinal;
+begin
+  Result := RegQueryDWordValue(HKLM, 'SYSTEM\CurrentControlSet\Services\ViGEmBus', 'DeleteFlag', DeleteFlag) and (DeleteFlag = 1);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if ViGEmBusRemovalPending then
+  begin
+    NeedsRestart := True;
+    Result := 'The ViGEmBus controller driver was uninstalled, but Windows needs a restart to finish removing it. After restarting, run this installer again and it will offer to install the driver.';
+  end;
+end;
+
 function NeedsVCRedist: Boolean;
 var
   Installed, Minor: Cardinal;
