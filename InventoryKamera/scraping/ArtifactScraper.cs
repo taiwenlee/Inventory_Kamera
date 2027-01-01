@@ -438,10 +438,7 @@ namespace InventoryKamera
 				// Get Rarity
 				rarity = GetRarity(bm[a_name]);
 
-				// Check for equipped color
-				Color equippedColor = Color.FromArgb(255, 255, 231, 187);
-				Color equippedStatus = bm[a_equippedCharacter].GetPixel(5, 5);
-				bool b_equipped = GenshinProcesor.CompareColors(equippedColor, equippedStatus);
+				bool b_equipped = HasOwner(bm[a_equippedCharacter]);
 
 				// Check for lock color
 				_lock = IsLocked(bm[a_lock], LockSamplePosition);

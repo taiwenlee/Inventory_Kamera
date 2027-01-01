@@ -319,6 +319,12 @@ namespace InventoryKamera
         private static readonly Color LockedColor = Color.FromArgb(255, 70, 80, 100);
         private byte[] unlockedIcon;
 
+        private static readonly Color OwnerLabelColor = Color.FromArgb(255, 255, 231, 187);
+        private static readonly double[] OwnerSamplePositions = { 0.5, 0.6, 0.7, 0.8, 0.9 };
+
+        internal static bool HasOwner(Bitmap label) =>
+            OwnerSamplePositions.Count(x => GenshinProcesor.CompareColors(OwnerLabelColor, label.GetPixel((int)(label.Width * x), label.Height / 8))) >= 3;
+
         internal static string ReadOwner(Bitmap image, IOcrService ocr, IImagePreprocessor preprocessor)
         {
             var reads = new List<string>();
