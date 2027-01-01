@@ -757,10 +757,6 @@ namespace InventoryKamera
 				text = Regex.Replace(text, @"\s+\w*", string.Empty);
 
 			}
-			else
-			{
-				progressReporter.AddError(text);
-			}
 			n.Dispose();
 			nameBitmap.Dispose();
 			return text;

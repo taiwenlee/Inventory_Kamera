@@ -62,6 +62,53 @@ namespace InventoryKamera.Tests
             Assert.Single(profiles.Names);
         }
 
+        private static NameProfiles WithTravelers(params string[] travelers)
+        {
+            var profiles = new NameProfiles("", "", new NameProfile { Traveler = travelers[0] });
+            for (int i = 1; i < travelers.Length; i++)
+            {
+                profiles.Add("P" + i);
+                profiles = Reload(profiles, profiles.Current with { Traveler = travelers[i] });
+            }
+            return profiles;
+        }
+
+        [Theory]
+        [InlineData("lumine", "Default")]
+        [InlineData("LUMINE", "Default")]
+        [InlineData("lumlne", "Default")]
+        [InlineData("luminex", "Default")]
+        [InlineData("mrsmith", "P1")]
+        [InlineData("tail", "P2")]
+        [InlineData("tai1", "P2")]
+        public void GameName_FindsItsProfile(string scanned, string expected)
+        {
+            Assert.Equal(new[] { expected }, WithTravelers("Lumine", "Mr. Smith", "Tai1").FindByTraveler(scanned));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData(null)]
+        [InlineData("tai2")]
+        [InlineData("lumi")]
+        [InlineData("aether")]
+        public void UnknownGameName_FindsNoProfile(string scanned)
+        {
+            Assert.Empty(WithTravelers("Lumine", "", "Tai1").FindByTraveler(scanned));
+        }
+
+        [Fact]
+        public void ExactGameName_BeatsACloseOne()
+        {
+            Assert.Equal(new[] { "P1" }, WithTravelers("Lumine", "Lumina").FindByTraveler("lumina"));
+        }
+
+        [Fact]
+        public void SharedGameName_FindsEveryProfileUsingIt()
+        {
+            Assert.Equal(new[] { "Default", "P1" }, WithTravelers("Lumine", "lumine").FindByTraveler("lumine"));
+        }
+
         [Fact]
         public void ProfileNames_MustBeFilledInAndDifferent()
         {

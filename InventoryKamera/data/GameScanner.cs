@@ -44,6 +44,7 @@ namespace InventoryKamera
 		private readonly IImagePreprocessor imagePreprocessor;
 		private readonly IScanSettings scanSettings;
 		private readonly IScanProgressReporter progressReporter;
+		private readonly Action<string> selectProfile;
 
 		private WeaponScraper weaponScraper;
 		private ArtifactScraper artifactScraper;
@@ -69,7 +70,8 @@ namespace InventoryKamera
 		/// needs to outlive any single <see cref="GameScanner"/> instance (MainForm recreates one
 		/// per scan) so its subscribers don't have to re-subscribe every time.
 		/// </param>
-		internal GameScanner(IScanProgressReporter progressReporter)
+		/// <param name="selectProfile">Switches to the named profile before the scan reads any custom names.</param>
+		internal GameScanner(IScanProgressReporter progressReporter, Action<string> selectProfile = null)
 		{
 			Characters = new List<Character>();
 			Inventory = new Inventory();
@@ -83,6 +85,7 @@ namespace InventoryKamera
 			imagePreprocessor = new ImageProcessor();
 			scanSettings = new ScanSettings();
 			this.progressReporter = progressReporter;
+			this.selectProfile = selectProfile;
 
 			weaponScraper = new WeaponScraper(ocrService, imagePreprocessor, scanSettings, progressReporter);
 			artifactScraper = new ArtifactScraper(ocrService, imagePreprocessor, scanSettings, progressReporter);
@@ -126,6 +129,45 @@ namespace InventoryKamera
 			workerAbortCts = new CancellationTokenSource();
 		}
 
+		private void SelectProfileFromGame()
+		{
+			NameProfiles profiles = NameProfiles.Load();
+			if (selectProfile == null || profiles.Names.Count < 2) return;
+
+			const int maxAttempts = 3;
+			string name = "";
+			for (int attempt = 0; attempt < maxAttempts && !CancelRequested; attempt++)
+			{
+				if (attempt > 0) Navigation.Wait(300);
+
+				string read = CharacterScraper.ScanMainCharacterName(ocrService, imagePreprocessor, progressReporter);
+				if (read != "") name = read;
+
+				IReadOnlyList<string> matches = profiles.FindByTraveler(read);
+				if (matches.Contains(profiles.CurrentName))
+				{
+					Logger.Info("Read \"{0}\" in the game; staying on profile {1}", read, profiles.CurrentName);
+					return;
+				}
+				if (matches.Count == 1)
+				{
+					Logger.Info("Read \"{0}\" in the game; switching from profile {1} to {2}", read, profiles.CurrentName, matches[0]);
+					selectProfile(matches[0]);
+					return;
+				}
+				if (matches.Count > 1)
+				{
+					progressReporter.AddError($"More than one profile uses the Traveler name \"{read}\", so Kamera is using {profiles.CurrentName}.");
+					return;
+				}
+			}
+
+			if (CancelRequested) return;
+			progressReporter.AddError(name == ""
+				? $"Couldn't read your name in the game, so Kamera is using profile {profiles.CurrentName}."
+				: $"No profile has the Traveler name \"{name}\", so Kamera is using {profiles.CurrentName}.");
+		}
+
 		public void GatherData()
 		{
 			CancelRequested = false;
@@ -145,6 +187,8 @@ namespace InventoryKamera
 
 			ocrService.Restart();
 
+
+			SelectProfileFromGame();
 
 			// Assign Traveler's custom name
 			GenshinProcesor.AssignTravelerName(scanSettings.TravelerName, ocrService, imagePreprocessor, progressReporter);

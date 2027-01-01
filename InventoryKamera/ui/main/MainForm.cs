@@ -425,7 +425,8 @@ namespace InventoryKamera
             var settings = Properties.Settings.Default;
             string nameConflict = LookupService.FindNameConflict(settings.TravelerName, settings.WandererName,
                 settings.Manequin1Name, settings.Manequin2Name, GenshinProcesor.Characters.Keys);
-            if (nameConflict != null && (settings.ScanCharacters || settings.ScanWeapons || settings.ScanArtifacts))
+            // With several profiles the scan may switch first, so GatherData checks the names instead.
+            if (nameConflict != null && NameProfiles.Load().Names.Count == 1 && (settings.ScanCharacters || settings.ScanWeapons || settings.ScanArtifacts))
             {
                 MessageBox.Show(nameConflict, "Pre-flight Check Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
@@ -511,7 +512,11 @@ namespace InventoryKamera
 
         private void SwitchProfile(string name)
         {
-            if (running) return;
+            if (!running) SelectProfile(name);
+        }
+
+        private void SelectProfile(string name)
+        {
             NameProfiles profiles = NameProfiles.Load();
             profiles.Select(name);
             profiles.Save();
@@ -585,7 +590,8 @@ namespace InventoryKamera
                             if (capture.Size != expectedSize) throw new FormatException("Window size and screenshot size mismatch. Please make sure the game is not in a fullscreen mode.");
                         }
 
-                        data = new GameScanner(scanViewModel);
+                        data = new GameScanner(scanViewModel, name =>
+                            Invoke((System.Windows.Forms.MethodInvoker)delegate { SelectProfile(name); }));
 
                         Logger.Info("Resolution: {0}x{1}", Navigation.GetSize().Width, Navigation.GetSize().Height);
 

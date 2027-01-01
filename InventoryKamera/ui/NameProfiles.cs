@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 
 namespace InventoryKamera
@@ -64,6 +65,39 @@ namespace InventoryKamera
             int index = IndexOf(name);
             if (index >= 0) CurrentName = profiles[index].Name;
         }
+
+        /// <summary>
+        /// Profiles whose Traveler name matches the name read from the game. An exact match wins;
+        /// otherwise the closest names within a small misread are returned.
+        /// </summary>
+        internal IReadOnlyList<string> FindByTraveler(string scannedName)
+        {
+            string scanned = Simplify(scannedName);
+            if (scanned.Length == 0) return new List<string>();
+
+            var candidates = profiles
+                .Select(p => (p.Name, Traveler: Simplify(p.Traveler)))
+                .Where(p => p.Traveler.Length > 0)
+                .ToList();
+
+            var exact = candidates.Where(p => p.Traveler == scanned).Select(p => p.Name).ToList();
+            if (exact.Count > 0) return exact;
+
+            scanned = FoldLookalikes(scanned);
+            return candidates
+                .Select(p => (p.Name, Traveler: FoldLookalikes(p.Traveler)))
+                // Accounts are often told apart only by a number, so a different number is never a misread.
+                .Where(p => Digits(p.Traveler) == Digits(scanned))
+                .Select(p => (p.Name, Edits: TextNormalizer.LevenshteinDistance(p.Traveler, scanned), Allowed: p.Traveler.Length / 5))
+                .Where(p => p.Edits <= p.Allowed)
+                .GroupBy(p => p.Edits, p => p.Name)
+                .OrderBy(group => group.Key)
+                .FirstOrDefault()?.ToList() ?? new List<string>();
+        }
+
+        private static string Simplify(string name) => Regex.Replace(name ?? "", @"[\W_]", "").ToLowerInvariant();
+        private static string FoldLookalikes(string name) => name.Replace('0', 'o').Replace('1', 'l').Replace('i', 'l');
+        private static string Digits(string name) => Regex.Replace(name, @"\D", "");
 
         internal string FindNameProblem(string name, bool renaming)
         {
