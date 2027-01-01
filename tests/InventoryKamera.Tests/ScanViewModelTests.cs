@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using Xunit;
@@ -6,9 +7,7 @@ using Xunit;
 namespace InventoryKamera.Tests
 {
     /// <summary>
-    /// ScanViewModel owns real observable state for the counter group -- unlike the rest of
-    /// IScanProgressReporter, which still bridges to UserInterface's Control.Invoke calls, this part
-    /// has no WinForms dependency and is directly testable.
+    /// ScanViewModel owns the scan display's state with no WinForms dependency, so it is directly testable.
     /// </summary>
     public class ScanViewModelTests
     {
@@ -294,6 +293,82 @@ namespace InventoryKamera.Tests
 
             // Clone taken before the replace is unaffected, same safety CloneGearImage relies on.
             Assert.Equal(Color.FromArgb(255, 255, 0, 0), clone.GetPixel(0, 0));
+        }
+
+        private static List<string> RecordCharacterText(ScanViewModel viewModel)
+        {
+            var lines = new List<string>();
+            viewModel.CharacterTextAdded += lines.Add;
+            return lines;
+        }
+
+        [Fact]
+        public void CharacterDisplay_AddsTextInScanOrder()
+        {
+            var viewModel = new ScanViewModel();
+            var lines = RecordCharacterText(viewModel);
+            using var bitmap = MakeSolidColor(4, 4, Color.Red);
+
+            viewModel.SetMainCharacterName("lumi");
+            viewModel.SetCharacter_NameAndElement(bitmap, "Amber", "Pyro");
+            viewModel.SetCharacter_Level(bitmap, 80, 90);
+            viewModel.SetCharacter_Constellation(bitmap, 6);
+            for (int i = 0; i < 3; i++) viewModel.SetCharacter_Talent(bitmap, (i + 7).ToString(), i);
+
+            Assert.Equal(new[]
+            {
+                "Traveler name: lumi", "Name: Amber\nElement: Pyro", "Level: 80 / 90", "Constellation: 6",
+                "Talent 1: 7", "Talent 2: 8", "Talent 3: 9",
+            }, lines);
+        }
+
+        [Fact]
+        public void CharacterImages_GoToTheirOwnSlots()
+        {
+            var viewModel = new ScanViewModel();
+            var changed = new List<CharacterImage>();
+            viewModel.CharacterImageChanged += changed.Add;
+            using var name = MakeSolidColor(4, 4, Color.Red);
+            using var level = MakeSolidColor(4, 4, Color.Blue);
+            using var talents = MakeSolidColor(4, 4, Color.Lime);
+
+            viewModel.SetCharacter_NameAndElement(name, "Amber", "Pyro");
+            viewModel.SetCharacter_Level(level, 80, 90);
+            for (int i = 0; i < 3; i++) viewModel.SetCharacter_Talent(talents, "1", i);
+
+            Assert.Equal(new[] { CharacterImage.Name, CharacterImage.Level, CharacterImage.Details }, changed);
+            Assert.Equal(Color.Red.ToArgb(), viewModel.CloneCharacterImage(CharacterImage.Name).GetPixel(0, 0).ToArgb());
+            Assert.Equal(Color.Blue.ToArgb(), viewModel.CloneCharacterImage(CharacterImage.Level).GetPixel(0, 0).ToArgb());
+            Assert.Equal(Color.Lime.ToArgb(), viewModel.CloneCharacterImage(CharacterImage.Details).GetPixel(0, 0).ToArgb());
+        }
+
+        [Fact]
+        public void Constellation_WithoutAnImage_KeepsTheLastOne()
+        {
+            var viewModel = new ScanViewModel();
+            var lines = RecordCharacterText(viewModel);
+            using var bitmap = MakeSolidColor(4, 4, Color.Red);
+            viewModel.SetCharacter_Constellation(bitmap, 1);
+
+            viewModel.SetCharacter_Constellation(null, 2);
+
+            Assert.Equal("Constellation: 2", lines[1]);
+            Assert.NotNull(viewModel.CloneCharacterImage(CharacterImage.Details));
+        }
+
+        [Fact]
+        public void ResetAll_ClearsTheCharacterDisplay()
+        {
+            var viewModel = new ScanViewModel();
+            int resets = 0;
+            viewModel.CharacterDisplayReset += () => resets++;
+            using var bitmap = MakeSolidColor(4, 4, Color.Red);
+            viewModel.SetCharacter_NameAndElement(bitmap, "Amber", "Pyro");
+
+            viewModel.ResetAll();
+
+            Assert.Equal(1, resets);
+            Assert.Null(viewModel.CloneCharacterImage(CharacterImage.Name));
         }
     }
 }

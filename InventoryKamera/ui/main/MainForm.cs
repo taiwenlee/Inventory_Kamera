@@ -67,12 +67,6 @@ namespace InventoryKamera
 
             Text = $"Inventory Kamera V{version}";
 
-            UserInterface.Init(
-                CharacterName_PictureBox,
-                CharacterLevel_PictureBox,
-                new[] { CharacterTalent1_PictureBox },
-                CharacterOutput_TextBox);
-
             scanViewModel.CountersChanged += OnCountersChanged;
             scanViewModel.ProgramStatusChanged += OnProgramStatusChanged;
             scanViewModel.ErrorAdded += OnErrorAdded;
@@ -81,6 +75,9 @@ namespace InventoryKamera
             scanViewModel.MaterialChanged += OnMaterialChanged;
             scanViewModel.MoraChanged += OnMoraChanged;
             scanViewModel.NavigationImageChanged += OnNavigationImageChanged;
+            scanViewModel.CharacterTextAdded += OnCharacterTextAdded;
+            scanViewModel.CharacterImageChanged += OnCharacterImageChanged;
+            scanViewModel.CharacterDisplayReset += OnCharacterDisplayReset;
             scanViewModel.CorrectionRequested += OnCorrectionRequested;
 
             etaTimer.Tick += (_, _) => EstimatedTimeRemaining_Label.Text = "ETA: " + FormatEta(scanViewModel.EstimatedTimeRemaining);
@@ -133,9 +130,6 @@ namespace InventoryKamera
             Bind(WeaponRarityControl, "Value", "MinimumWeaponRarity");
         }
 
-        // Renders scanViewModel's counter state into the labels MainForm owns directly -- the
-        // counterpart to UserInterface's Control.Invoke-based updates, but for the one control group
-        // that's been carved out into real observable state.
         private void OnCountersChanged()
         {
             System.Windows.Forms.MethodInvoker render = delegate
@@ -258,6 +252,45 @@ namespace InventoryKamera
             GearPictureBox.Invoke(render);
         }
 
+        // The character display shares its text box and the name and level images with OnMaterialChanged.
+        private void OnCharacterTextAdded(string text)
+        {
+            CharacterOutput_TextBox.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                CharacterOutput_TextBox.AppendText(text.Replace("\n", Environment.NewLine) + Environment.NewLine);
+            });
+        }
+
+        private void OnCharacterImageChanged(CharacterImage slot)
+        {
+            PictureBox pictureBox = slot switch
+            {
+                CharacterImage.Name => CharacterName_PictureBox,
+                CharacterImage.Level => CharacterLevel_PictureBox,
+                _ => CharacterTalent1_PictureBox,
+            };
+            var image = scanViewModel.CloneCharacterImage(slot);
+            pictureBox.Invoke((System.Windows.Forms.MethodInvoker)delegate { ReplaceImage(pictureBox, image); });
+        }
+
+        private void OnCharacterDisplayReset()
+        {
+            CharacterOutput_TextBox.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                ReplaceImage(CharacterName_PictureBox, null);
+                ReplaceImage(CharacterLevel_PictureBox, null);
+                ReplaceImage(CharacterTalent1_PictureBox, null);
+                CharacterOutput_TextBox.Clear();
+            });
+        }
+
+        private static void ReplaceImage(PictureBox pictureBox, Image image)
+        {
+            var previous = pictureBox.Image;
+            pictureBox.Image = image;
+            previous?.Dispose();
+        }
+
         private void OnMaterialChanged()
         {
             // Same clone-not-reference reasoning as OnGearChanged -- material images are also written
@@ -295,9 +328,7 @@ namespace InventoryKamera
 
         private void OnNavigationImageChanged()
         {
-            // Shares Navigation_Image with OnMoraChanged -- the original UserInterface.SetMora and
-            // SetNavigation_Image wrote into the same navigation_PictureBox too, so this preserves the
-            // existing coupling rather than introducing a new one.
+            // Shares Navigation_Image with OnMoraChanged.
             var image = scanViewModel.CloneNavigationImage();
             System.Windows.Forms.MethodInvoker render = delegate
             {

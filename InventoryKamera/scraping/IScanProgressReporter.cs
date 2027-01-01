@@ -4,7 +4,7 @@ namespace InventoryKamera
 {
     /// <summary>
     /// The scan-progress-reporting surface scan logic calls into during a scan, behind an injectable
-    /// seam instead of the concrete static <see cref="UserInterface"/> WinForms class.
+    /// seam with no WinForms dependency.
     /// </summary>
     internal interface IScanProgressReporter
     {
@@ -15,7 +15,6 @@ namespace InventoryKamera
         void SetMainCharacterName(string text);
         void SetCharacter_NameAndElement(Bitmap bm, string name, string element);
         void SetCharacter_Level(Bitmap bm, int level, int maxLevel);
-        void SetCharacter_Constellation(int level);
         void SetCharacter_Constellation(Bitmap bm, int level);
         void SetMaterial(Bitmap nameplate, Bitmap quantity, string name, int count);
         void SetMora(Bitmap mora, int count);

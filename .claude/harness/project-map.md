@@ -37,8 +37,7 @@ only. If something here misleads you, fix it (FREE tier, `reflection.md` §1) wi
 - `LookupService.cs` — pure validity functions over supplied dictionaries
 - `ScanSettings.cs` (+ `IScanSettings`) — live pass-through over `Properties.Settings.Default`
 - `ScanViewModel.cs` (+ `IScanProgressReporter`) — observable scan state (counters, status,
-  errors, gear/material display). Character-display group intentionally NOT converted — stays
-  on static `UserInterface` pending §6c (memory `character-scan-revamp-plan`)
+  errors, gear/material/character display); `MainForm` subscribes and renders it
 - `TextNormalizer.cs` — OCR text cleanup/matching
 
 **data/** — orchestration + persistence
@@ -59,8 +58,6 @@ only. If something here misleads you, fix it (FREE tier, `reflection.md` §1) wi
 - `UiTheme.cs` — palette (cream/terracotta), dark mode, `RoundCorners`, title-bar tinting —
   TASTE DOMAIN (judgment.md §5)
 - `FlatGroupBox.cs` — owner-drawn flat GroupBox
-- `UserInterface.cs` — static UI bridge (legacy; being replaced by ScanViewModel except
-  character display)
 
 **Properties/** — `Settings.cs` + `JsonUserSettingsProvider.cs` (settings persist to JSON, not
 .config) + generated `Settings.Designer.cs`/`Resources.Designer.cs` (never hand-edit generated)

@@ -6,11 +6,13 @@ using System.Threading;
 
 namespace InventoryKamera
 {
+    internal enum CharacterImage { Name, Level, Details }
+
     /// <summary>
     /// <see cref="MainForm"/> owns one long-lived instance, subscribes to <see
     /// cref="CountersChanged"/>/ <see cref="ProgramStatusChanged"/>/<see cref="ErrorAdded"/>/<see
     /// cref="ErrorsReset"/>/ <see cref="GearChanged"/>/<see cref="MaterialChanged"/>/<see
-    /// cref="MoraChanged"/>/ <see cref="NavigationImageChanged"/> once at startup, and renders those
+    /// cref="MoraChanged"/>/ <see cref="NavigationImageChanged"/>/the character display events once at startup, and renders those
     /// controls itself -- instead of a shared static facade owning them.
     /// </summary>
     internal sealed class ScanViewModel : IScanProgressReporter
@@ -42,6 +44,8 @@ namespace InventoryKamera
         private string moraText = "";
 
         private Bitmap navigationImage;
+
+        private readonly Bitmap[] characterImages = new Bitmap[Enum.GetValues(typeof(CharacterImage)).Length];
 
         /// <summary>
         /// Raised after any counter-related state changes. Scan logic calls this from background
@@ -249,7 +253,7 @@ namespace InventoryKamera
         {
             ResetGearDisplay();
             ResetMaterialAndMoraDisplay();
-            UserInterface.ResetCharacterDisplay();
+            ResetCharacterDisplay();
             ResetCounters();
             ResetErrors();
         }
@@ -264,8 +268,7 @@ namespace InventoryKamera
                 materialQuantityImage = null;
                 moraImage?.Dispose();
                 moraImage = null;
-                // Not paired with a NavigationImageChanged notification, matching the original
-                // UserInterface.ResetAll() -- it never cleared navigation_PictureBox either, so the
+                // Deliberately not paired with a NavigationImageChanged notification, so the
                 // control keeps showing the last preview until the next SetNavigation_Image call.
                 navigationImage?.Dispose();
                 navigationImage = null;
@@ -514,12 +517,76 @@ namespace InventoryKamera
             }
         }
 
-        public void SetMainCharacterName(string text) => UserInterface.SetMainCharacterName(text);
-        public void SetCharacter_NameAndElement(Bitmap bm, string name, string element) => UserInterface.SetCharacter_NameAndElement(bm, name, element);
-        public void SetCharacter_Level(Bitmap bm, int level, int maxLevel) => UserInterface.SetCharacter_Level(bm, level, maxLevel);
-        public void SetCharacter_Constellation(int level) => UserInterface.SetCharacter_Constellation(level);
-        public void SetCharacter_Constellation(Bitmap bm, int level) => UserInterface.SetCharacter_Constellation(bm, level);
-        public void SetCharacter_Talent(Bitmap bm, string text, int i) => UserInterface.SetCharacter_Talent(bm, text, i);
-        public void ResetCharacterDisplay() => UserInterface.ResetCharacterDisplay();
+        /// <summary>
+        /// Raised with each new piece of character text. Incremental like <see cref="ErrorAdded"/>,
+        /// since the text builds up over the whole roster until <see cref="CharacterDisplayReset"/>.
+        /// </summary>
+        public event Action<string> CharacterTextAdded;
+
+        public event Action<CharacterImage> CharacterImageChanged;
+
+        public event Action CharacterDisplayReset;
+
+        public Bitmap CloneCharacterImage(CharacterImage slot)
+        {
+            lock (imageLock)
+            {
+                Bitmap image = characterImages[(int)slot];
+                return image == null ? null : CloneBitmap(image);
+            }
+        }
+
+        public void SetMainCharacterName(string text) => CharacterTextAdded?.Invoke($"Traveler name: {text}");
+
+        public void SetCharacter_NameAndElement(Bitmap bm, string name, string element)
+        {
+            SetCharacterImage(CharacterImage.Name, bm);
+            CharacterTextAdded?.Invoke($"Name: {name}\nElement: {element}");
+        }
+
+        public void SetCharacter_Level(Bitmap bm, int level, int maxLevel)
+        {
+            SetCharacterImage(CharacterImage.Level, bm);
+            CharacterTextAdded?.Invoke($"Level: {level} / {maxLevel}");
+        }
+
+        public void SetCharacter_Constellation(Bitmap bm, int level)
+        {
+            if (bm != null) SetCharacterImage(CharacterImage.Details, bm);
+            CharacterTextAdded?.Invoke($"Constellation: {level}");
+        }
+
+        public void SetCharacter_Talent(Bitmap bm, string text, int i)
+        {
+            if (i < 0 || i > 2) return;
+
+            // All three talents are read from one image, so show it once.
+            if (i == 0) SetCharacterImage(CharacterImage.Details, bm);
+            CharacterTextAdded?.Invoke($"Talent {i + 1}: {text}");
+        }
+
+        public void ResetCharacterDisplay()
+        {
+            lock (imageLock)
+            {
+                for (int i = 0; i < characterImages.Length; i++)
+                {
+                    characterImages[i]?.Dispose();
+                    characterImages[i] = null;
+                }
+            }
+            CharacterDisplayReset?.Invoke();
+        }
+
+        private void SetCharacterImage(CharacterImage slot, Bitmap bm)
+        {
+            var clone = CloneBitmap(bm);
+            lock (imageLock)
+            {
+                characterImages[(int)slot]?.Dispose();
+                characterImages[(int)slot] = clone;
+            }
+            CharacterImageChanged?.Invoke(slot);
+        }
     }
 }

@@ -12,13 +12,13 @@
 |---|---|---|
 | **0 — Foundation** | ✅ **complete** | SDK-style project, xUnit tests, CI. |
 | **1 — Efficiency** | ✅ **complete** | Accord removed, net8.0-windows retarget, Channels/async pipeline, right-sized parallelism, manequin hack killed, concurrency benchmark. §1.4 (System.Text.Json) deliberately deferred to Phase 2 — see §1.4. |
-| **2 — Architecture** | 🔄 **in progress** | §2.1 done: `IOcrService`, `LookupService`, `IImagePreprocessor`/`ImageProcessor`, and `TextNormalizer` all extracted from `GenshinProcesor` with real unit tests. §2.2 done: both stateful services fully constructor-injected into all 5 scrapers; `GenshinProcesor` static forwarding wrappers deleted; no DI container yet (hand-wired composition root). §2.3 done for scan logic: `IScanSettings` seam added, still backed by `Properties.Settings.Default` on purpose (see §2.3 for why). §2.4 investigated and deliberately deferred (remote/variable-shape data + a mutable field make it a real design problem, not a mechanical one). §2.5 done except character display: `ScanViewModel` now owns real observable state for counters, status/errors, gear, material/mora, and navigation image (six slices, unit-tested where possible). Character display stays on the static `UserInterface` bridge pending the scan-input revamp (§6c). |
+| **2 — Architecture** | ✅ **planned work complete** (two items deferred) | §2.1 done: `IOcrService`, `LookupService`, `IImagePreprocessor`/`ImageProcessor`, and `TextNormalizer` all extracted from `GenshinProcesor` with real unit tests. §2.2 done: both stateful services fully constructor-injected into all 5 scrapers; `GenshinProcesor` static forwarding wrappers deleted; no DI container yet (hand-wired composition root). §2.3 done for scan logic: `IScanSettings` seam added, still backed by `Properties.Settings.Default` on purpose (see §2.3 for why). §2.4 investigated and deliberately deferred (remote/variable-shape data + a mutable field make it a real design problem, not a mechanical one). §2.5 done: `ScanViewModel` owns every display group, and the static `UserInterface` class is deleted. The character display was the last one (2026-12-31, confirmed live by the user). Deferred on purpose: typed data models (§2.4) and moving the static lookup dictionaries off `GenshinProcesor` (§2.1). |
 | **3 — UX** | 🔄 **in progress** | §3.0 (declutter/reorganize `MainForm`) substantially done — see §3.0 for the full slice history (GroupBoxes → tabbed layout → dedicated Advanced Settings dialog → flat/warm visual theme). §3.1 (live scan feedback) done. §3.2 (pre-flight validation) mostly done — resolution/aspect-ratio/game-running checks land before a scan starts (the keybind check went away with key bindings on 2026-12-31); HDR/language detection deferred. §3.3 (OCR correction) covers item count (asked mid-scan) and weapon/artifact-set names (asked in a batch after the scan, commit `9124d44`); the mid-scan dialog now returns focus to the game and no longer lets Enter cancel the scan (`bc4f502`, confirmed live 2026-12-23). §3.4's DPI-awareness bullet done (landed as a side effect of the 4K windowed-capture bugfix); dark mode done (commit e9a60a2; the toggle moved into Settings in `ba20280`); remaining §3.4 polish (keyboard navigation, status/error surfaces) and §3.5 (onboarding) not started. §3.6 (installer/updater): installer shipped with `v2.0.0-beta`; in-app updating not started. §6b (Windows.Graphics.Capture) was implemented and tested against real usage, then **reverted** — see §6b for why. HDR/overlay support issues remain unresolved. |
 | **Scan input revamp** | ✅ **all five scan types (Weapons, Artifacts, Materials, Character Development Items, Character) controller-driven and live-verified; mouse-based scan code fully removed** | Keyboard-only ruled out; controller input confirmed viable. All five scrapers now go through `GameController`-driven navigation, wired into `GatherData` as a full replacement (no opt-in toggle, per the original decision) — the old mouse-based `ScanWeapons`/`ScanArtifacts`/etc. methods were deleted (commit `33d5e3e`) once each controller path proved out live. Weapons: sort-by-level/quality with early-stop, gated behind confirming the sort actually applied (fixed live 2026-07-05) rather than trusting it blindly. Artifacts: sanctify-shift, sort-by-obtained toggle, filter-reset all working; no sort-MODE (Level/Quality/Type) selection yet, so filtering never early-stops (correct, just slower on aggressive filters). Materials/Character Dev Items: quantity read via precomputed grid-cell percentages (not blob detection) with per-tab scroll-drift constants, live-verified working. Character: full Attributes→Constellations→Talents pipeline, batched by sub-tab across the roster, gap-aware roster walking, Rarity field added to the character DB, Traveler's per-element `ConstellationOrder` preserved across DB updates. **Known remaining gaps:** weapon locked-status detection is built (`f9dac4b`) but has no recorded live check; artifact sort-mode selection not ported. See §6c. |
 
 **Runtime:** the app now targets **`net10.0-windows7.0`** (moved from .NET 8, which left support 2026-11-10; was net472 through Phase 0; bumped from bare `net8.0-windows` after live testing surfaced 670+ spurious CA1416 warnings — see below). Single-file self-contained publish verified working. OCR worker pipeline runs on `System.Threading.Channels` + `Task`s instead of a hand-rolled locking queue + polling `Thread`s.
 
-**Test/CI status:** 298 tests green (net10.0, 2026-12-31), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
+**Test/CI status:** 302 tests green (net10.0, 2026-12-31), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
 
 **Standing gap:** live smoke-testing during Phase 2 (2026-07-01) surfaced two real bugs missed by build/test verification alone — a pre-existing `NullReferenceException` in `GetPageOfItems` when page-item detection exhausts its retries with `LogScreenshots` enabled, and a cancel-latency regression (same method's retry loop had no `CancelRequested` check, so Stop couldn't interrupt it — previously masked by the crash). Both fixed and verified live. A full scan was also run live after the `IScanProgressReporter` seam (§2.5's first slice) landed, confirming progress display, error reporting, and cancel all still behave identically now that scan logic goes through the injected interface instead of the static `UserInterface` directly. This is a reminder that build+test-green doesn't substitute for live verification on a scan-heavy, UI-automation-driven app like this one; keep testing live where practical as Phase 2 continues.
 
@@ -231,7 +231,7 @@ primitive-level timing benchmark shows large measured improvements.
 
 ---
 
-## 5. Phase 2 — Architecture 🔄 in progress (started 2026-07-01)
+## 5. Phase 2 — Architecture ✅ planned work complete, two items deferred (2026-07-01 to 2026-12-31)
 
 **Goal:** testable, decoupled core; remove global statics; prepare for UX work.
 
@@ -399,7 +399,13 @@ Split the 957-line static class into injected services:
     resolve both the tolerant-deserialization and the mutable-field questions before this is a clean
     win over `Dictionary<string, JObject>`.
 
-### 2.5 Decouple UI from logic (MVVM-lite) 🔄 six slices done — only character display remains
+### 2.5 Decouple UI from logic (MVVM-lite) ✅ all display groups converted (character display 2026-12-31, live-verified)
+- **`ScanViewModel` — character display group** ✅ **done 2026-12-31, live-verified by the user** — the last
+  group. Text is added a line at a time (`CharacterTextAdded`), because it builds up over the whole
+  roster; images are kept per slot (`CharacterImageChanged`), and `CharacterDisplayReset` clears both.
+  `MainForm` renders them, `UserInterface.cs` is deleted, and replaced images are now disposed. 4 new
+  tests, including the `ResetAll()` path that couldn't be tested before. Older notes below that say
+  the character display is deferred are history.
 - **`IScanProgressReporter` seam** ✅ **done** — added the interface, initially implemented by a
   `UserInterfaceReporter` that delegated every method straight to the existing static `UserInterface`
   (same instance-method-seam shape as `IImagePreprocessor`/`ImageProcessor` and `IScanSettings`/
@@ -580,7 +586,7 @@ underneath is clean. Sequencing:
    can't cleanly support. Doing any of this before step 1 exists means redoing it once the
    control-binding story changes underneath it.
 
-**Exit criteria:** no `static` mutable engine/lookup state; services unit-tested in isolation; UI receives progress through an abstraction; behavior parity maintained. **Not yet met** — both genuinely stateful/mutable services (`IOcrService`'s engine pool, `IImagePreprocessor`) are now off statics and constructor-injected (✅) across all 5 scrapers, scan logic's config reads go through `IScanSettings` instead of `Properties.Settings.Default` directly (✅), and scan logic's progress-reporting calls go through `IScanProgressReporter` instead of the static `UserInterface` directly (✅). `LookupService`/`TextNormalizer` are intentionally stateless static classes (no mutable state to remove — they take the lookup data as parameters each call), but the lookup *dictionaries themselves* still live as mutable static fields on `GenshinProcesor`; moving those into an owned, non-static data store is unstarted follow-up work (likely folds into §2.4's typed models). `Properties.Settings.Default` and the static `UserInterface` are both still the underlying mechanisms behind their respective seams (by design — see §2.3/§2.5). The actual "UI receives progress through an abstraction" criterion — an observable view model instead of direct control manipulation — hasn't started.
+**Exit criteria:** no `static` mutable engine/lookup state; services unit-tested in isolation; UI receives progress through an abstraction; behavior parity maintained. **Not yet met** — both genuinely stateful/mutable services (`IOcrService`'s engine pool, `IImagePreprocessor`) are now off statics and constructor-injected (✅) across all 5 scrapers, scan logic's config reads go through `IScanSettings` instead of `Properties.Settings.Default` directly (✅), and scan logic's progress-reporting calls go through `IScanProgressReporter` instead of the static `UserInterface` directly (✅). `LookupService`/`TextNormalizer` are intentionally stateless static classes (no mutable state to remove — they take the lookup data as parameters each call), but the lookup *dictionaries themselves* still live as mutable static fields on `GenshinProcesor`; moving those into an owned, non-static data store is unstarted follow-up work (likely folds into §2.4's typed models). `Properties.Settings.Default` is still the mechanism behind its seam (by design — see §2.3). "UI receives progress through an abstraction" is met in code (2026-12-31): `ScanViewModel` owns all display state and `UserInterface` is gone.
 
 ---
 
@@ -1164,8 +1170,8 @@ pipeline → concurrency benchmark).
 
 ## 9. Immediate next step
 
-Updated 2026-12-31. Phases 0 and 1 and the scan-input revamp (§6c) are complete, Phase 2 is mostly
-done, and Phase 3 is in progress. The order below is a suggestion, not a decision.
+Updated 2026-12-31. Phases 0 and 1, the planned Phase 2 work and the scan-input revamp (§6c) are
+complete, and Phase 3 is in progress. The order below is a suggestion, not a decision.
 
 1. **Collect feedback on `v2.0.0-beta`**, then release 2.0.0. Tag only on the user's word. Before tagging:
    - Fix issue 31: a failed version check stops a forced list update.
@@ -1207,5 +1213,4 @@ Unscheduled:
   for open-source projects; the user would have to apply.
 - **HDR/overlays:** still unresolved; WGC was tried and reverted. Follow §6b's "If this gets
   revisited" notes (confirm the SDR-brightness theory first; prefer detect-and-warn).
-- **Phase 2 loose ends:** static lookup dictionaries (§2.1), typed data models (§2.4), and
-  character-display MVVM (§2.5).
+- **Phase 2 loose ends:** static lookup dictionaries (§2.1) and typed data models (§2.4).
