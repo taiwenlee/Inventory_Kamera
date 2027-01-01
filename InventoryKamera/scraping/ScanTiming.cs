@@ -21,6 +21,7 @@ namespace InventoryKamera
             ConstellationStep = 120,
             ConstellationClose = 80,
             ConstellationReads = 2,
+            AlwaysRecheckTalents = false,
         };
 
         public static readonly ScanTiming Fastest = Fast with
@@ -57,6 +58,7 @@ namespace InventoryKamera
         public int RosterHold { get; init; } = 80;
         public int RosterSettle { get; init; } = 100;
         public int TalentRecheck { get; init; } = 100;
+        public bool AlwaysRecheckTalents { get; init; } = true;
         public int ConstellationHold { get; init; } = 300;
         public int ConstellationOpen { get; init; } = 600;
         public int ConstellationStep { get; init; } = 400;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using InventoryKamera;
 using Xunit;
 
@@ -103,6 +104,26 @@ namespace InventoryKamera.Tests
             var traveler = new Character { NameGOOD = "Traveler", Element = "Cryo" };
 
             Assert.Equal(1, CharacterScraper.TapsToCharacter(slots, "Qiqi", "Cryo", traveler, lap: 0));
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(1, false)]
+        [InlineData(2, true)]
+        [InlineData(5, true)]
+        public void TalentRecheck_IsSkippedForAClearReadAtFastSpeeds(int speed, bool expected)
+        {
+            ScanTiming timing = ScanTiming.ForSpeed(speed).timing;
+            Assert.Equal(expected, CharacterScraper.NeedsTalentRecheck(timing, new List<int> { 1, 9, 10 }, new List<int> { 1, 4, 4 }, firstRead: true));
+        }
+
+        [Fact]
+        public void TalentRecheck_StaysWhenTheFirstReadCouldBeWrong()
+        {
+            var levels = new List<int> { 1, 4, 4 };
+            Assert.True(CharacterScraper.NeedsTalentRecheck(ScanTiming.Fastest, levels, new List<int> { 1, 4, 4 }, firstRead: true));
+            Assert.True(CharacterScraper.NeedsTalentRecheck(ScanTiming.Fastest, levels, null, firstRead: true));
+            Assert.True(CharacterScraper.NeedsTalentRecheck(ScanTiming.Fastest, levels, new List<int> { 1, 9, 10 }, firstRead: false));
         }
     }
 }

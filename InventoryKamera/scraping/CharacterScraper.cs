@@ -339,12 +339,18 @@ namespace InventoryKamera
 			controller.Move(GameController.MenuDirection.Down, 1,
 				holdMs: InventoryScraper.ScaledControllerDelay(150), settleMs: InventoryScraper.ScaledControllerDelay(150));
 
+			lastTalentLevels = null;
+
 			bool ScanTalent(Character character)
 			{
 				// Same identity check as the constellation pass: confirm the cursor is on this
 				// character before reading talents, so a drifted cursor doesn't record a manequin's or
 				// the wrong character's talent levels.
-				if (!VerifyOnExpectedCharacter(controller, character, slots, lap, "Talent")) return false;
+				if (!VerifyOnExpectedCharacter(controller, character, slots, lap, "Talent"))
+				{
+					lastTalentLevels = null;
+					return false;
+				}
 
 				character.Talents = ScanTalents(character);
 				Logger.Info("{0} Talents: {1}", character.NameGOOD, "{" + string.Join(", ", character.Talents.Select(kv => kv.Key + "=" + kv.Value).ToArray()) + "}");
@@ -1133,8 +1139,8 @@ namespace InventoryKamera
 		/// <summary>
 		/// Controller-mode talent scan. Parses every "Lv. XX" match out of the single captured
 		/// region, in on-screen top-to-bottom order, and assigns the first three as
-		/// auto/skill/burst. Retries (matching the mouse path's per-icon retry loop) until two reads
-		/// in a row find the same 3 "Lv. XX" rows, since the numbers fade in.
+		/// auto/skill/burst. Retries until all 3 rows are found, and until two reads in a row agree
+		/// when <see cref="NeedsTalentRecheck"/> says the first one could be wrong.
 		/// </summary>
 		private Dictionary<string, int> ScanTalents(Character character)
 		{
@@ -1149,7 +1155,8 @@ namespace InventoryKamera
 				Left:   (int)( 0.8290 * Navigation.GetWidth() ),
 				Top:    (int)( 0.1248 * Navigation.GetHeight() ),
 				Right:  (int)( 0.8743 * Navigation.GetWidth() ),
-				Bottom: (int)( 0.5687 * Navigation.GetHeight() ));
+				// Mona and Ayaka have a sprint talent without a level, so their burst is one row lower.
+				Bottom: (int)( 0.4250 * Navigation.GetHeight() ));
 
 			const int requiredRows = 3;
 			int attempt = 0;
@@ -1169,11 +1176,16 @@ namespace InventoryKamera
 				}
 				bool complete = levels.Count == requiredRows;
 
-				if (complete && previousLevels != null && levels.SequenceEqual(previousLevels))
+				bool confirmed = previousLevels != null
+					? complete && levels.SequenceEqual(previousLevels)
+					: complete && !NeedsTalentRecheck(ScanTiming.Current, levels, lastTalentLevels, firstRead: attempt == 0);
+
+				if (confirmed)
 				{
 					talents["auto"] = levels[0];
 					talents["skill"] = levels[1];
 					talents["burst"] = levels[2];
+					lastTalentLevels = levels;
 
 					progressReporter.SetCharacter_Talent(bm, talents["auto"].ToString(), 0);
 					progressReporter.SetCharacter_Talent(bm, talents["skill"].ToString(), 1);
@@ -1199,12 +1211,25 @@ namespace InventoryKamera
 			// it exhausted every attempt without that, they're still -1.
 			if (talents["auto"] < 1 || talents["skill"] < 1 || talents["burst"] < 1)
 			{
+				lastTalentLevels = null;
 				progressReporter.AddError($"Could not determine {character.NameGOOD}'s talents.");
 				LogCharacterScreenshot(character.NameGOOD, "talents_unconfirmed", region, force: true);
 			}
 
 			return talents;
 		}
+
+		private List<int> lastTalentLevels;
+
+		/// <summary>
+		/// The same levels as the last character may mean the page hasn't changed yet, and an
+		/// incomplete earlier read means the numbers were still fading in.
+		/// </summary>
+		internal static bool NeedsTalentRecheck(ScanTiming timing, List<int> levels, List<int> lastCharacterLevels, bool firstRead) =>
+			timing.AlwaysRecheckTalents
+			|| !firstRead
+			|| lastCharacterLevels == null
+			|| levels.SequenceEqual(lastCharacterLevels);
 
 		internal const int TalentReadMethods = 5;
 		private int talentReadMethod;

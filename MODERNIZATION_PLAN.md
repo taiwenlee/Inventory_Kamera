@@ -18,7 +18,7 @@
 
 **Runtime:** the app now targets **`net10.0-windows7.0`** (moved from .NET 8, which left support 2026-11-10; was net472 through Phase 0; bumped from bare `net8.0-windows` after live testing surfaced 670+ spurious CA1416 warnings — see below). Single-file self-contained publish verified working. OCR worker pipeline runs on `System.Threading.Channels` + `Task`s instead of a hand-rolled locking queue + polling `Thread`s.
 
-**Test/CI status:** 302 tests green (net10.0, 2026-12-31), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
+**Test/CI status:** 307 tests green (net10.0, 2026-12-31), including real Tesseract OCR round-trip tests — previously impossible, since touching `GenshinProcesor` at all used to eagerly load the whole engine pool from disk — `LookupService`/`TextNormalizer` tests using fake dictionaries, `ImageProcessor` delegation tests, `ScanSettings` live-forwarding tests, and `ScanViewModel` counter/gear/material/mora/navigation-image-state tests (including a concurrency regression test). GitHub Actions build+test (pushes to `master`/`modernize/**`, PRs to `master`, or manual runs) and a release workflow (single-file zip and installer; publishes on version tags, trial build on pushes to `Modernization-preview`) are live.
 
 **Standing gap:** live smoke-testing during Phase 2 (2026-07-01) surfaced two real bugs missed by build/test verification alone — a pre-existing `NullReferenceException` in `GetPageOfItems` when page-item detection exhausts its retries with `LogScreenshots` enabled, and a cancel-latency regression (same method's retry loop had no `CancelRequested` check, so Stop couldn't interrupt it — previously masked by the crash). Both fixed and verified live. A full scan was also run live after the `IScanProgressReporter` seam (§2.5's first slice) landed, confirming progress display, error reporting, and cancel all still behave identically now that scan logic goes through the injected interface instead of the static `UserInterface` directly. This is a reminder that build+test-green doesn't substitute for live verification on a scan-heavy, UI-automation-driven app like this one; keep testing live where practical as Phase 2 continues.
 
@@ -1205,6 +1205,11 @@ Scan fixes made 2026-12-23:
 Built 2026-12-31; switching confirmed live by the user the same day:
 - **Automatic profile switching:** with two or more profiles, a scan reads the name in the Paimon menu
   and switches to the profile with that Traveler name. No match or a shared name keeps the selected one.
+
+- **Faster talents (live-verified; 142 to 84 ms per character at 4K, all 101 matched earlier scans):** Fastest and Fast accept a clear first read instead of
+  always reading twice; in 626 logged characters the second read never differed. It still reads twice
+  after an incomplete read or when the levels match the previous character's. The capture is a third
+  shorter; don't trim it further, because Mona's and Ayaka's burst sits one row lower.
 
 Unscheduled:
 - **Key bindings in Settings:** removed 2026-12-31, because controller scans only press Esc. Bring them
